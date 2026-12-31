@@ -1,0 +1,120 @@
+# 04 — Tech Stack & 7-Day Laptop MVP Build Plan
+
+> **Status:** Drafted (Sections 1–4 drafted)
+
+## Sections to Draft & Review
+1. [x] **Minimal Laptop Tech Stack** (Backend, Local SQLCipher DB, LLM Provider/BYOK, Voice + Typing UI)
+2. [x] **Repository Folder Layout & Module Boundaries**
+3. [x] **Co-Builder Split (2-Person Parallel Workstreams)**
+4. [x] **Day 1–7 Build Checklist & Dogfood Rubric**
+
+---
+
+## 1. Minimal Laptop Tech Stack (Gemini Live + Minimal Code Constraints + 8-Tool AI Belt)
+
+Goal: Reuse mature existing libraries to stay tiny and shippable in **1 week** on two students' laptops. **No rigid product/workflow constraints in code** — the AI and the user decide pillars, trackers, alerts, and rules dynamically. Code enforces *only* the non-negotiable floor from `NON_NEGOTIABLES.md` (local encryption, no raw SQL corruption, undo history, exact math tool, crisis/dual-use safety).
+
+| Layer | Week 1 Choice | Why |
+|---|---|---|
+| **Backend API** | **Python 3.11+ & FastAPI** | Fast to build, strict JSON/tool validation (`pydantic`), serves local WebSocket/ephemeral token for Gemini Live. |
+| **Voice (Primary)** | **Gemini Live (`@google/genai` / `google-genai`) + Typing Fallback** | Natural real-time bidirectional voice + native tool calling. Fallback: quiet keyboard / Web Speech API. |
+| **Local Encrypted DB** | **SQLCipher (`sqlcipher3-binary` / AES-256) + FTS5** | Satisfies `NON_NEGOTIABLES.md` (`life.db` in OS app-data) + built-in instant keyword `smart_search`. |
+| **OS Key Storage (BYOK)** | **`keyring` (Python library)** | First-run BYOK setup (via `ask_ui_input` with `is_secret: true`): user pastes their own Gemini API key, stored in Windows Credential Manager / macOS Keychain / Linux Secret Service — never `.env`, never plain text, swappable/deletable anytime. |
+| **Diagnostics & Logging** | **Local rotating JSONL (`<app-data>/logs/app.jsonl`)** | Structured logs for bugs & tuning: timestamp, event/tool name, duration (`ms`), status (`ok`/`error`), error type, token/latency counts, model name. **Privacy rule:** *never* log API keys, DB keys, raw voice transcripts, file contents, or `life.db` records. Includes 1-click "Clear Logs" + "Export Debug Report". |
+| **Document Parsing** | **`pymupdf` (PDF), `python-docx` (Word), `openpyxl`/`csv` (Excel/CSV)** | Extracts text & tables locally from dropped files into `dynamic_tables` + FTS5 search index. |
+| **Alerts & Scheduler** | **Local scheduler (`APScheduler` or lightweight asyncio loop)** | Runs time-based & data-condition alerts locally (quiet hours & limits controlled by voice). |
+| **UI (1-Screen Voice View)** | **Lightweight HTML / CSS / Vanilla JS** on `127.0.0.1` | Voice-first orb/button + drag-and-drop files/photos + **inline `ask_ui_input` cards (voice continues!)** + **collapsible Antigravity-style Tool Activity Trace** (`Updated 3 things · 2s ▾` + `Undo`). |
+| **Evidence KB** | **Static `evidence_kb.json`** (~10–12 vetted cards) | Read-only local lookup via `search_evidence` tool — zero RAG infra needed. |
+
+### The 8-Tool AI Belt (`src/tools/`)
+1. **`memory`** — Create/update/soft-delete across `goals`, `tasks`, `life_logs`, `proofs`, and AI-created `dynamic_tables` (logs every write to `change_log` for undo).
+2. **`smart_search`** — SQLite FTS5 keyword + date/pillar/table filter across all local records & imported files.
+3. **`run_math`** — Deterministic local math (`sum`, `avg`, `count`, rolling 7/30-day baselines, trends).
+4. **`manage_alert`** — Create, list, snooze, or cancel time & condition alerts (fully voice-controlled).
+5. **`manage_settings`** — Voice-controlled preferences (tone, quiet hours, `pause_mode`, dormant trackers, backup/export trigger).
+6. **`search_evidence`** — Retrieve-first lookup against local `evidence_kb.json` for `"Why?"` receipts.
+7. **`ingest_file`** — Handles **PDF, DOCX, Excel/CSV, TXT/MD, and Photos/Screenshots** (extracts text/tables locally or sends images to vision model; tags estimates `[Test / Guess]`).
+8. **`ask_ui_input`** — Pops **1 tiny inline UI card** for things awkward to speak (**email, URL, exact number/amount, file/photo upload, quick choice, or `is_secret` key/password**) *without interrupting Gemini Live voice*. Secret values route straight to OS keyring and are **never** echoed back to the LLM transcript.
+
+> **Swap-Friendly Note:** If you and your co-builder strongly prefer TypeScript/Node (`better-sqlite3-multiple-ciphers`), we can swap the backend before unlocking the coding gate — the DB schema, 8 tools, and 7-day plan stay identical.
+
+---
+
+## 2. Repository Folder Layout & Module Boundaries
+
+Keep modules small, single-purpose, and cleanly separated so both co-builders can edit without merge conflicts:
+
+```text
+life-companion/
+├── docs/                     # Locked PDD & specs (this folder)
+├── kb/
+│   └── evidence_kb.json      # Curated local peer-reviewed cards (~10–12)
+├── src/
+│   ├── db/
+│   │   ├── connection.py     # SQLCipher open/close, WAL, keyring key loading
+│   │   ├── schema.sql        # 4 core tables + dynamic_tables + indexes
+│   │   ├── repository.py     # CRUD + Proof Gate transaction + backups/export/wipe
+│   │   └── calibration.py    # Reality Calibration rules (Doc 01, Sec 4)
+│   ├── engine/
+│   │   ├── auto_tagger.py    # Voice/text → Task Behavior Profile JSON + Vault route
+│   │   ├── playbooks.py      # Whole-Life Pillar playbooks & safety boundaries
+│   │   ├── brick_engine.py   # 10-min Brick picker, Smaller, Stuck (coach-not-doer)
+│   │   ├── anomalies.py      # Deterministic Burnout Drift, Deadline Collision, Avoidance Loop
+│   │   ├── tone.py           # Good / Normal / Bad-Day mode adaptation
+│   │   └── receipts.py       # Retrieve-first KB lookup + 3-tag "Why?" receipts + experiments
+│   ├── llm/
+│   │   └── client.py         # Thin BYOK LLM wrapper + strict JSON validation
+│   ├── api/
+│   │   └── app.py            # FastAPI routes serving UI + local JSON API
+│   └── ui/
+│       ├── index.html        # Single-screen layout
+│       ├── styles.css        # Clean, calm, low-clutter styling
+│       └── app.js            # Voice/text input, Brick, Proof Gate, Wall, Vault, Dynamic Tables
+├── tests/
+│   ├── test_db_proof_gate.py # Proof Gate transaction & 1-mission-per-pillar invariant
+│   ├── test_calibration.py   # Reality Calibration edge cases
+│   ├── test_anomalies.py     # Deterministic baseline & threshold checks
+│   └── test_receipts.py      # Hard abstention & KB lookup checks
+└── README.md                 # 3-command local run instructions
+```
+
+---
+
+## 3. Co-Builder Split & GitHub + Antigravity Parallel Workflow
+
+Designed for **2 co-builders both using Antigravity** so your two agents never fight over the same files:
+
+| Workstream | Owner | Folders Owned (Strict Lane) | Core Deliverable |
+|---|---|---|---|
+| **A — Data, Tools & Trust** | **`@Prince-Patel84`** | `src/db/*`, `src/tools/memory.py`, `src/tools/smart_search.py`, `src/tools/run_math.py`, `src/tools/manage_alert.py`, `src/tools/search_evidence.py`, `src/logging/*`, `kb/evidence_kb.json`, `tests/*` | SQLCipher + FTS5 + `dynamic_tables`, `change_log` (undo), `alerts`, `settings`, privacy-safe rotating JSONL logger, exact math tool, vetted KB, unit tests. |
+| **B — Gemini Live, Inputs & UI** | **`@Vishwa7399`** | `src/llm/*`, `src/tools/ingest_file.py`, `src/tools/manage_settings.py`, `src/tools/ask_ui_input.py`, `src/api/*`, `src/ui/*` | BYOK keyring setup, Gemini Live bidirectional voice + tool-calling loop, `ingest_file` (PDF/DOCX/Excel/Photo), `ask_ui_input` inline pop-ins, 1-screen UI + collapsible Antigravity-style Activity Trace. |
+
+### GitHub Workflow (Fast & Conflict-Free)
+- **Branches:** Protect `main` (always runnable). Every task gets a short-lived branch: `feat/a-<topic>`, `feat/b-<topic>`, or `fix/<topic>`. Squash-merge via **Pull Request** after a 2-minute check from your co-builder.
+- **Milestones & Issues:** Create 1 milestone (`Week 1 MVP`) with small 1-session Issues using labels: `stream-a`, `stream-b`, `shared-contract`, `bug`, `dogfood`. Link PRs with `Closes #<issue>`.
+- **Day 1 Shared Contract PR (Both Review First):** Lock `src/db/schema.sql`, the **8 tool JSON schemas**, and local API/WebSocket event shapes in **one small PR** before splitting off. After that, Stream B can mock Stream A's tool responses (and vice versa) until integration.
+- **Antigravity Lane Rule:** When kicking off a session in Antigravity, paste: *"Work on Issue #X on branch `feat/...`. Only edit files inside Stream [A/B]'s lane. Do not touch the other stream's files."*
+- **Repo Hygiene (`.gitignore` Day 1):** Never commit `life.db`, `life.db-*`, `logs/*.jsonl`, backups, exported JSON, `.env`, or API keys.
+
+---
+
+## 4. Day 1–7 Build Checklist & Dogfood Rubric
+
+- **Day 1 — Foundation:** Project skeleton, `life.db` with SQLCipher + OS keyring, `schema.sql` (4 core tables + `dynamic_tables` + indexes), basic CRUD + unit test for Proof Gate & 1-mission-per-pillar invariant.
+- **Day 2 — Auto-Tagger & Vault:** `llm/client.py` + `auto_tagger.py` (natural text → validated Profile JSON + Idea Vault routing + confidence abstention question) + dynamic table row creation.
+- **Day 3 — Brick Engine & Proof Gate:** `brick_engine.py` (`Next Brick`, `Smaller`, `Stuck` coach-not-doer), `playbooks.py` (Career, Health, Communication), transactional Proof Gate + `actual_minutes` calibration.
+- **Day 4 — 1-Screen Local UI:** Connect FastAPI to `src/ui/` — Active Missions by Pillar, Current 10-Min Brick, Proof submitter, Shipped Wall, Idea Vault, read-only Dynamic Tables view + CSV/JSON export.
+- **Day 5 — Voice + Keyboard Fallback:** Laptop mic input + spoken responses (Web Speech API) alongside frictionless typing fallback; quick voice-note proof option.
+- **Day 6 — Anomalies, Receipts & Tone:** Wire the 3 deterministic Anomaly Checks (`Burnout Drift`, `Deadline Collision`, `Avoidance Loop` + Quiet Pillar), `evidence_kb.json` (~10–12 cards), 3-tag `"Why?"` receipts, 5–7 day experiment log, Good/Normal/Bad-Day tone, and crisis safety escalation.
+- **Day 7 — Real Dogfood Day (Both Co-Builders):** Each co-builder uses the app for a full real day on their own Career, Health, and Communication tasks — no fake demo data.
+
+### Day 7 Dogfood Pass/Fail Rubric
+A successful Week 1 MVP hits **all 5**:
+1. **Zero Forms:** Both users logged ≥ 5 real voice/text updates without editing manual forms.
+2. **Real Shipping:** Both completed ≥ 3 real 10-min Bricks **with proof** on the Shipped Wall (zero hollow checkboxes).
+3. **Honest Trust:** Asking `"Why?"` separated `[Your Data]`, `[Research]`, and `[Test / Guess]` cleanly (and abstained when thin).
+4. **Early Warning:** At least 1 deterministic anomaly check (or clean abstention if < 5 days of logs) behaved accurately.
+5. **Privacy Check:** `life.db` is unreadable without the keyring key; full export and wipe work cleanly.
+
+### Deliberately Cut From Week 1
+No mobile app, no cloud sync/login (beyond optional encrypted folder mirror), no OAuth integrations, no social feed/leaderboards, no webcam tracking, no 2D/3D avatar animations.

@@ -1,0 +1,33 @@
+# Encrypted local DB & WAL files (NEVER commit)
+*.db
+*.db-wal
+*.db-shm
+backups/
+
+# Local logs & plain-text exports (NEVER commit)
+logs/
+*.jsonl
+life-export-*.json
+
+# Secrets & environment
+.env
+.env.*
+*.key
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Node (if used later)
+node_modules/
+dist/
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
