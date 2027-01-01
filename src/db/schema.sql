@@ -49,6 +49,7 @@ CREATE TABLE IF NOT EXISTS tasks (
 -- 3. Life Logs (zero-form daily voice/text entries + baselines)
 CREATE TABLE IF NOT EXISTS life_logs (
   id           TEXT PRIMARY KEY,
+  pillar       TEXT,                 -- optional link to a life pillar (e.g. 'career', 'health', 'communication')
   logged_at    TEXT NOT NULL,
   raw_text     TEXT NOT NULL,        -- transcript or typed note
   source       TEXT NOT NULL CHECK (source IN ('voice', 'text', 'file', 'photo')),
@@ -75,7 +76,17 @@ CREATE TABLE IF NOT EXISTS dynamic_tables (
   pillar      TEXT,                  -- optional link to a life pillar / domain
   name        TEXT NOT NULL UNIQUE,  -- e.g. 'food_log', 'expenses', 'job_apps'
   schema_json TEXT NOT NULL,         -- column definitions & types as JSON
-  rows_json   TEXT NOT NULL DEFAULT '[]', -- array of rows; each carries trust_tag
+  created_at  TEXT NOT NULL,
+  updated_at  TEXT NOT NULL
+);
+
+-- 5b. Dynamic Rows (normalized per-row storage for fast inserts, searches & clean undo)
+CREATE TABLE IF NOT EXISTS dynamic_rows (
+  id          TEXT PRIMARY KEY,
+  table_id    TEXT NOT NULL REFERENCES dynamic_tables(id) ON DELETE CASCADE,
+  row_json    TEXT NOT NULL,
+  trust_tag   TEXT NOT NULL DEFAULT 'your_data'
+              CHECK (trust_tag IN ('your_data', 'jivan_vidya', 'test_guess')),
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL
 );
@@ -125,11 +136,36 @@ CREATE VIRTUAL TABLE IF NOT EXISTS search_index USING fts5(
   tags
 );
 
+-- 10. Embeddings (encrypted local vectors for hybrid NumPy cosine + FTS5 search; zero vector DB)
+CREATE TABLE IF NOT EXISTS embeddings (
+  source_table TEXT NOT NULL,        -- e.g. 'life_logs', 'tasks', 'goals', 'dynamic_rows', 'nishkarsh', 'jivan_vidya_kb'
+  source_id    TEXT NOT NULL,
+  model_name   TEXT NOT NULL,
+  vector_blob  BLOB NOT NULL,        -- float32 numpy array bytes
+  updated_at   TEXT NOT NULL,
+  PRIMARY KEY (source_table, source_id)
+);
+
+-- 11. Nishkarsh (user's own lived realizations & gentle relationship context)
+CREATE TABLE IF NOT EXISTS nishkarsh (
+  id            TEXT PRIMARY KEY,
+  pillar        TEXT,                -- optional link to a life pillar
+  person        TEXT,                -- optional person context (e.g. 'Papa', 'Vishwa') — zero creepy profiling
+  insight       TEXT NOT NULL,       -- the user's own breakthrough/realization in natural words
+  context_note  TEXT,                -- what helped or happened around it
+  source_log_id TEXT REFERENCES life_logs(id) ON DELETE SET NULL,
+  shivir_url    TEXT,                -- optional clickable Jivan Vidya timestamp link
+  created_at    TEXT NOT NULL
+);
+
 -- Key MVP Indexes
 CREATE INDEX IF NOT EXISTS idx_goals_pillar_status ON goals(pillar, status);
 CREATE INDEX IF NOT EXISTS idx_tasks_status_due ON tasks(status, due_at);
 CREATE INDEX IF NOT EXISTS idx_tasks_goal_status ON tasks(goal_id, status);
 CREATE INDEX IF NOT EXISTS idx_life_logs_logged_at ON life_logs(logged_at);
+CREATE INDEX IF NOT EXISTS idx_life_logs_pillar_logged_at ON life_logs(pillar, logged_at);
+CREATE INDEX IF NOT EXISTS idx_dynamic_rows_table_created ON dynamic_rows(table_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_nishkarsh_pillar_created ON nishkarsh(pillar, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_proofs_task_id ON proofs(task_id);
 CREATE INDEX IF NOT EXISTS idx_alerts_status ON alerts(status);
 CREATE INDEX IF NOT EXISTS idx_change_log_created_at ON change_log(created_at DESC);

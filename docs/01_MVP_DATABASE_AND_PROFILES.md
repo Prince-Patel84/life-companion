@@ -209,13 +209,15 @@ CREATE TABLE dynamic_tables (
 - **Guardrails:**
   - **100% Local & Exportable:** Included in encrypted daily backups, plain-text JSON export (plus optional CSV/Excel export), and Full Local Wipe.
   - **Zero Forms, Full Control:** The AI creates and updates rows from natural voice/text, but every dynamic table stays **visible, editable, and deletable** by the user.
-  - **Trust Tag per Row:** Each row notes whether it came from `[Your Data]` (user stated it) or `[Test / Guess]` (AI inferred/suggested it — e.g., estimated calories for 2 parathas).
+  - **Trust Tag per Row:** Each row in `dynamic_rows` (normalized per-row storage linked to `dynamic_tables`) carries an internal `trust_tag` (`your_data` | `jivan_vidya` | `test_guess`) — never rendered as raw tags inside natural spoken/chat replies.
   - **Focus Limit Unchanged:** Dynamic tables are **zoom-out memory** — during daily execution, the companion still serves **1 ten-minute Brick** at a time.
   - **Auto-Dormancy:** Trackers untouched for 14+ days go quietly dormant (never nagged, never silently deleted).
 
-### Tiny Supporting Tables for the 6-Tool AI Belt
+### Tiny Supporting Tables for the 8-Tool AI Belt
 To keep the system self-evolving **without** hardcoding life scenarios:
 - **`alerts`:** `id`, `kind` (`time` | `condition`), `label`, `schedule_or_rule_json`, `status` (`active` | `snoozed` | `paused` | `cancelled`), `last_fired_at`, `created_at` — enforces a hard anti-spam / quiet-hours cap in code.
 - **`settings`:** `key`, `value_json`, `updated_at` — stores voice-controlled preferences (tone, quiet hours, `pause_mode` / life-event window, backup folder, active focus).
 - **`change_log` (Soft-Delete & Undo):** `id`, `tool_name`, `target_table`, `target_id`, `before_json`, `after_json`, `created_at` — powers 1-sentence voice `"undo that"` and the collapsible tool-activity trace.
-- **`search_index` (SQLite FTS5):** Virtual full-text index mirroring `life_logs`, `tasks`, `proofs`, `goals`, and `dynamic_tables` rows for instant local `smart_search` (keyword + date/pillar filters in Week 1; optional local embeddings in v2).
+- **`search_index` (SQLite FTS5):** Virtual full-text index mirroring `life_logs`, `tasks`, `proofs`, `goals`, and `dynamic_rows` for fast keyword search fallback.
+- **`embeddings` (Encrypted Local Vectors):** `source_table`, `source_id`, `model_name`, `vector_blob`, `updated_at` — stores float32 vectors inside encrypted `life.db` for `< 5 ms` hybrid NumPy cosine similarity across Gujarati, Gujlish, and English queries (zero external vector DB).
+- **Per-Pillar Logs:** `life_logs` includes a nullable `pillar` column so reflections and anomaly checks can filter cleanly by life pillar.

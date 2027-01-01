@@ -24,7 +24,7 @@ Goal: Reuse mature existing libraries to stay tiny and shippable in **1 week** o
 | **Document Parsing** | **`pymupdf` (PDF), `python-docx` (Word), `openpyxl`/`csv` (Excel/CSV)** | Extracts text & tables locally from dropped files into `dynamic_tables` + FTS5 search index. |
 | **Alerts & Scheduler** | **Local scheduler (`APScheduler` or lightweight asyncio loop)** | Runs time-based & data-condition alerts locally (quiet hours & limits controlled by voice). |
 | **UI (1-Screen Voice View)** | **Lightweight HTML / CSS / Vanilla JS** on `127.0.0.1` | Voice-first orb/button + drag-and-drop files/photos + **inline `ask_ui_input` cards (voice continues!)** + **collapsible Antigravity-style Tool Activity Trace** (`Updated 3 things · 2s ▾` + `Undo`). |
-| **Evidence KB** | **Static `evidence_kb.json`** (~10–12 vetted cards) | Read-only local lookup via `search_evidence` tool — zero RAG infra needed. |
+| **Evidence KB** | **Curated `kb/jivan_vidya_kb.json` + FTS5** | Jivan Vidya upfront as the default wisdom layer (separate peer-reviewed science `research` KB deferred post-Week 1). Read-only local lookup via `search_evidence`. |
 
 ### The 8-Tool AI Belt (`src/tools/`)
 1. **`memory`** — Create/update/soft-delete across `goals`, `tasks`, `life_logs`, `proofs`, and AI-created `dynamic_tables` (logs every write to `change_log` for undo).
@@ -117,4 +117,25 @@ A successful Week 1 MVP hits **all 5**:
 5. **Privacy Check:** `life.db` is unreadable without the keyring key; full export and wipe work cleanly.
 
 ### Deliberately Cut From Week 1
-No mobile app, no cloud sync/login (beyond optional encrypted folder mirror), no OAuth integrations, no social feed/leaderboards, no webcam tracking, no 2D/3D avatar animations.
+No mobile app, no cloud sync/login (beyond optional encrypted folder mirror), no OAuth integrations, no social feed/leaderboards, no webcam tracking, no 2D/3D avatar animations, no separate peer-reviewed science `research` KB (deferred post-MVP in favor of Jivan Vidya upfront).
+
+---
+
+## 5. Jivan Vidya KB Curation, `life.db` Pairing & Live WebRTC Notes
+- **Extraction:** Pull timestamped Gujarati (`gu`, `asr`) transcripts offline via `youtube-transcript-api` from playlist `PLdhOr7qp9L-s` (11 videos, ~30+ hours). Reuses the existing `search_evidence` tool (`TrustTag`: `"your_data" | "jivan_vidya" | "test_guess"`).
+- **No Blind Fixed-Time Chunks:** Production `kb/jivan_vidya_kb.json` **must be chunked by complete topic/idea boundary** so a teaching never gets sliced mid-thought and changes meaning.
+- **Strict Cleaning Pass Before Indexing:**
+  - Remove non-teaching noise: mic/audio checks, coughing/silence tags (`[ગળું સાફ કરે છે]`), break/logistics announcements, and ASR stutters.
+  - Exclude unproductive derailments (e.g., off-track objections trying to falsify a point without engaging with its meaning).
+  - Preserve **complete Q&A / analogy arcs**, faithful Gujarati wording, bilingual (`gu` + English/Gujlish) keywords for FTS5, and exact `start_sec`–`end_sec` YouTube URLs.
+  - Lightweight **human spot-check** before promoting cleaned cards into `kb/`.
+- **Tool-Scoped `life.db` Pairing:** Live turns combine **encrypted local `life.db` context** (via `memory`, `smart_search`, `run_math` — never raw SQL or full DB dumps) with **cleaned Jivan Vidya cards** (`search_evidence`) so advice connects directly to the user's real patterns. **Mid-turn tool calls are intentionally kept** (small voice latency is accepted to guarantee every reply stays grounded).
+- **Hybrid Semantic Retrieval (Zero Vector DB):** Pure FTS5 struggles with Gujarati dialect and English/Gujlish queries. Compute **local embeddings once offline** for `jivan_vidya_kb.json` (and cached per `life.db` note) using plain **Python + NumPy cosine similarity** (`< 5 ms`), paired with FTS5 as fallback.
+- **Conversation-First Pacing:** Let the natural Gujarati dialogue breathe first — do **not** force a Brick or heavy auto-tagging on every turn. Surface a tiny daily step only when it fits naturally, and write `life.db` updates lightly without interrupting the human flow.
+- **Gemini Live (`gemini-live-1`) SDK & WebRTC Notes (Track B, Verified Live):**
+  - Pin **`google-genai >= 3.7.0`** (replaces raw `urllib` glue; required for native Live Interactions API + `auth_tokens`).
+  - Configure Google STUN (`stun:stun.l.google.com:19302`) and wait for ICE gathering before sending `offer_sdp`.
+  - Decode binary UTF-8 **`ArrayBuffer`** frames on the `'events'` DataChannel with `TextDecoder('utf-8')` before `JSON.parse()` so live transcripts and `function_call` events work.
+  - Listen on both client-created (`ordered: true`) and remote-opened (`pc.ondatachannel`) DataChannels, and wrap REST calls in 3-try retries for transient `WinError 10054` SSL resets.
+  - **Calm Network-Drop Recovery:** Never flash raw red JSON stack traces during a conversation; retry quietly 3× and show one gentle message (*"એક પળ, નેટવર્ક ફરી જોડાઈ રહ્યું છે..."*).
+  - Steer Janakbhai's measured **`1.25×` pace (`~155–165 WPM`)**, rhythm markers, and Socratic turn-taking via `system_instruction` (no numeric speaking-rate slider in `speech_config`).

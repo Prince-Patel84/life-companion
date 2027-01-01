@@ -27,6 +27,12 @@ class ToolActivityItem(BaseModel):
     summary: str
     delta: str | None = Field(default=None, description="Optional compact badge, e.g. '+550 kcal'.")
     trust_tag: TrustTag = "your_data"
+    source_url: str | None = Field(
+        default=None, description="Optional clickable receipt URL (e.g. YouTube Shivir timestamp link)."
+    )
+    timestamp: str | None = Field(
+        default=None, description="Optional source timestamp range, e.g. 'D3 · 01:04:45–01:06:10'."
+    )
     duration_ms: int = 0
     status: Literal["ok", "error", "abstained"] = "ok"
     undo_id: str | None = Field(default=None, description="change_log ID for 1-tap Undo.")

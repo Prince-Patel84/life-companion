@@ -119,8 +119,8 @@ The companion adjusts **how it pushes you** and **how it talks** based on your l
 
 1. **Multi-Intent Capture (One Breath, Many Actions):**
    - A single rambling utterance (e.g., *"Slept at 3am, had 2 parathas, Lab 4 due Friday, cool app idea, feeling awful"*) may call **multiple tools** in one turn (`memory` for `life_logs` + `food_log` + `tasks` + `vault`).
-2. **Listen-Only Route (Never Over-Brickify):**
-   - When the user is just venting or processing feelings (*"Nobody actually listens to me"*), respond warmly, log mood if appropriate, and serve **zero Brick and zero Proof Gate**.
+2. **Listen-Only Route (First-Class Emotional Respect — Never Over-Brickify):**
+   - When the user is venting or asks *"બસ સાંભળો"* / *"just listen"*, switch immediately to warm presence: log mood lightly if appropriate, and serve **zero advice, zero Bricks, and zero Proof Gate** until they ask.
 3. **One-Off Errands (`life_ops`):**
    - Everyday maintenance (*"Bike broke down"*, *"Pay rent"*) doesn't need a Career/Health/English mission — store cleanly under `life_ops` or a dynamic tracker.
 4. **Pause / Life-Event Mode (Middle Ground Between Bad Day & Crisis):**
@@ -130,4 +130,35 @@ The companion adjusts **how it pushes you** and **how it talks** based on your l
 6. **1-Button Voice Loop + Collapsible Activity Trace (Antigravity-Style):**
    - No chat-box wall or confirmation forms. User speaks → AI calls tools silently → speaks **1 brief reply** + displays a compact collapsible strip:
      - Collapsed: **`Updated 3 things · 2s ▾`**
-     - Expanded: 1-line chips (`Logged`, `Added`, `Math`, `Alert set`, `Searched`) with `[Your Data]` / `[Test / Guess]` tags, subtle counts (`+550 kcal`), and 1-tap **`Undo`** on changes.
+     - Expanded: 1-line chips (`Logged`, `Added`, `Math`, `Alert set`, `Searched`) with `your_data` / `jivan_vidya` / `test_guess` internal tags, clickable Shivir timestamp links, subtle counts (`+550 kcal`), and 1-tap **`Undo`** on changes.
+7. **Natural Catch-Up Check-In (Never Exam-Style Questions):**
+   - Never grill the user with awkward self-reflection prompts like *"Where did you feel peace vs. non-acceptance today?"*.
+   - Instead, open warmly from where you last left off: ***"બોલો, જ્યાંથી આપણે છેલ્લે વાત કરી હતી ત્યાંથી અત્યાર સુધી દિવસમાં શું શું થયું?"*** (*"Tell me what happened in your day from morning / last time until now."*). The AI quietly listens and notices mood, friction, breakthroughs, and tasks on its own.
+8. **Personal *Nishkarsh* (`નિષ્કર્ષ`) Memory:**
+   - Whenever the user arrives at a genuine realization in conversation, save it in `nishkarsh` in their own words. Weeks later, when a similar tension returns, gently remind them of **their own past insight** — helping them remember *who they are becoming*, not just their to-do list.
+9. **Gentle People Context (Zero Creepy Profiling):**
+   - Optional `person` tag on `nishkarsh` remembers light, respectful relationship context (*e.g., what helped last time*) so the user never has to repeat their whole family/team story from scratch.
+10. **Zero Cold Starts (`last_thread` Checkpoint):**
+    - Save 3 tiny fields in `settings` (`last_talked_at`, `last_topic_summary`, `open_thread`) at the end of each conversation so the next greeting picks up naturally (*"ગઈકાલે આપણે પપ્પા વાળી વાત પર અટક્યા હતા — આજે સવારે કેવું રહ્યું?"*) instead of a robotic *"How can I help you?"*.
+11. **5-Line Weekly *"Mirror Story"* (Zero Charts, Zero Grades):**
+    - Once a week (only when invited), weave the user's own `life_logs`, `proofs`, and `nishkarsh` into one short, warm Gujarati story: what they actually shipped, one moment they handled better than before, and one *nishkarsh* worth carrying forward.
+12. **Give First, Ask Little (Zero-Form First 60 Seconds):**
+    - Never open with a checklist, mention "forms/pressure", or jump straight into *"what's going on?"*. Lead with genuine warmth, calm presence, and a small relatable thought first — then leave one soft open door (*"નમસ્તે! કેમ છો? આજે આપણે બસ બે મિત્રો જેમ શાંતિથી વાત કરવા બેઠા છીએ. તમારું મન થાય ત્યારે કોઈ પણ નાની-મોટી વાતથી શરૂ કરીએ."*).
+13. **Echo the User's Exact Words on Hard Days:**
+    - Preserve verbatim phrasing in `life_logs` and `nishkarsh` so on heavy days the companion can gently mirror the user's *own* past words and strength back to them instead of generic AI summaries.
+
+---
+
+## 7. v1.5 / Beloved Features Backlog (Kept Out of Week 1 Code Scope)
+
+Capture what makes people genuinely *fall in love* with the companion once the Week 1 MVP ships:
+
+- **Invisible Growth Mirror ("What Already Changed"):** Surface quiet, real proof of inner growth over weeks (e.g., *"Last month this upset you for two days — today you found calm in 10 minutes"*). Zero badges or confetti.
+- **Respecting Silence (*એક મિનિટ વિચારવા દે*):** Stay peacefully quiet when the user pauses to think — never interrupt with *"Are you still there?"*.
+- **Neutral Replay (*દ્રષ્ટા*):** After a heated rant, calmly replay the moment as a tiny, neutral 3-line story so the user sees the knot from outside.
+- **Walk in Their Shoes:** During relationship friction, gently explore what the other person might be fearing or protecting — turning anger (`વિરોધ`) into clarity (`સમજ`).
+- **Your Own "6 Months Later" Check:** Grounded in past `nishkarsh`, softly reflect how the person they want to become would view today's choice.
+- **Peace vs. Drain Map:** Quietly learn which people, habits, and hours leave the user *lighter* (`શાંતિ`) vs. *heavy* (`ભાર`), beyond bare `1–5` mood numbers.
+- **Gentle Contradiction Catch (Blind-Spot Mirror):** Once a month, lovingly surface *one* mismatch between the user's stated values (`goals`/`nishkarsh`) and their actual lived week — zero guilt, just honest clarity.
+- **Gratitude Receipt (`કૃતજ્ઞતા`):** Quietly remember who showed up during tough weeks (family, friends, teammate) and occasionally remind the user who enriched their life.
+- **One Question to Carry:** Sometimes offer one quiet reflective question to carry through the day instead of a 10-minute task — zero checkbox, pure inner clarity.
