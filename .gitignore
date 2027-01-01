@@ -25,6 +25,10 @@ venv/
 # Node (if used later)
 node_modules/
 dist/
+.cloudflare/
+.dev.vars
+.dev.vars.*
+.wrangler/
 
 # OS & editor
 .DS_Store
