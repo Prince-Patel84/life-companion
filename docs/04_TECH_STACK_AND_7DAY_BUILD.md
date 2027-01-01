@@ -160,11 +160,15 @@ Supersedes the laptop-only SQLCipher/FastAPI runtime for v1 so both co-builders 
 - **Week 1 (Core Live Product):** Scaffold Worker (`cf init`) + D1 schema (with `user_id`), Google OAuth Login (Calendar + Drive scopes), **Installable PWA** shell, **Push-to-Talk Gemini Live** (`429` fallback + mocked tests), **compressed doc/photo uploads** to user's Google Drive + AI ingestion, core memory & `nishkarsh`, **full 11-video curated Jivan Vidya KB**.
 - **Week 2 (Calendar, Anomalies & Dogfood):** **Full Google Calendar CRUD (`manage_calendar`)**, 3 deterministic anomaly checks via Cron Triggers, **real daily dogfooding on both mobile & laptop** (Prince & Vishwa).
 
-### Issue Execution Sequence (Parallel, Zero Blocking)
-| Step | Track A (`@Vishwa7399`) | Track B (`@Prince-Patel84`) | Dependency |
+### Complete Issue Execution Sequence (`#1`–`#23`, Parallel & Zero Blocking)
+
+| Step | Track A (`@Vishwa7399`) | Track B (`@Prince-Patel84`) | Status / Notes |
 |---|---|---|---|
-| **0 (First)** | Merge PR #24 into `main` (both review) | Merge PR #24 into `main` (both review) | Shared contract base |
-| **1 (Parallel)** | **#18** D1 Schema (`user_id`, `nishkarsh`, `dynamic_rows`, `embeddings`) | **#20** Cloudflare Worker Scaffold (`cf`) + Google OAuth Login | Independent — start immediately |
-| **2 (Parallel)** | **#19** Full 11-Video Curated Jivan Vidya KB + Embeddings | **#23** Push-to-Talk Gemini Live (`1.25×` Gujarati) + `429` Fallback + PWA | Can mock **#18**/**#19** until ready |
-| **3 (Parallel)** | **#22** Hybrid Search (Cosine + FTS5) + Workers Cron Anomaly Checks | **#21** Google Calendar CRUD (`manage_calendar`) + Compressed Google Drive Uploads | **#22** uses **#18**+**#19**; **#21** uses **#20** |
-| **4 (Together)** | End-to-end integration + real mobile & laptop dogfooding | End-to-end integration + real mobile & laptop dogfooding | **#18**–**#23** merged |
+| **Done** | **#1** Shared contracts (closed, PR #16) | **#1** Shared contracts (closed, PR #16) | Base schema & 8-tool contracts locked |
+| **0 (First)** | Review & merge **PR #24**; decide on **PR #17** (**#2**) | Review & merge **PR #24**; decide on **PR #17** (**#2**) | **#2** superseded as primary DB by **#18** (keep PR #17 only as optional local/offline helper) |
+| **1 (Parallel)** | **#18** D1 Schema (`user_id`, `nishkarsh`, `dynamic_rows`, `embeddings`)<br>**#3** Privacy-safe structured logging | **#20** Cloudflare Worker scaffold (`cf`) + Google OAuth Login (`Calendar` + `Drive`)<br>**#9** BYOK Gemini key + thin multimodal client | Independent — start immediately |
+| **2 (Parallel)** | **#19** Full 11-Video Curated Jivan Vidya KB + Embeddings<br>**#4** `memory` tool (core, `dynamic_rows`, `nishkarsh`, Proof Gate, undo) | **#23** Push-to-Talk Gemini Live (`1.25×` Gujarati) + `429` fallback + PWA<br>**#10** Gemini Live voice loop + tool orchestration (mocked LLM tests) | **#10** & **#23** ship together; can mock **#18**/**#19** |
+| **3 (Parallel)** | **#6** `run_math` (totals, rolling baselines, anomaly math)<br>**#5** + **#22** Hybrid `smart_search` & `search_evidence` (Cosine + FTS5) + Workers Cron (**#7** `manage_alert`) | **#12** `ask_ui_input` inline pop-in cards<br>**#13** `manage_settings` (tone, pause mode, `last_thread`, export/wipe)<br>**#14** 1-screen PWA UI + collapsible Activity Trace (clickable Shivir links + Undo) | **#5**/**#7** fold into **#22** Cron & hybrid search |
+| **4 (Parallel)** | Harden anomaly checks & thin-data abstention tests | **#11** + **#21** `ingest_file` (PDF/DOCX/Excel/TXT/Photos, compressed → user's Google Drive `drive.file`) + `manage_calendar` (Google Calendar CRUD) | **#11** folds into **#21**; needs **#20** OAuth |
+| **5 (Together)** | **#15** End-to-end integration, safety tests & real mobile/laptop dogfooding | **#15** End-to-end integration, safety tests & real mobile/laptop dogfooding | Final v1 ship gate |
+| **Deferred** | **#8** Science `evidence_kb.json` | — | Post-MVP (replaced in v1 by **#19** Jivan Vidya KB) |
