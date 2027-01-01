@@ -1,4 +1,4 @@
-"""Pydantic v2 contracts for all 8 tools in the Life Companion AI toolbelt.
+"""Pydantic v2 contracts for all 9 tools in the Life Companion AI toolbelt.
 
 Shared between Track A (@Vishwa7399) and Track B (@Prince-Patel84).
 Change only via shared-contract PR reviewed by both tracks.
@@ -23,6 +23,7 @@ ToolName = Literal[
     "search_evidence",
     "ingest_file",
     "ask_ui_input",
+    "manage_calendar",
 ]
 
 
@@ -215,7 +216,30 @@ class AskUiInputResponse(BaseModel):
     request_id: str
     submitted: bool
     skipped: bool = False
-    # Secret values route straight to OS keyring and MUST remain None here.
+    # Secret values route straight to encrypted secret storage (e.g. Workers Secrets / encrypted per-user store) and MUST remain None here.
     value: str | float | int | None = None
     stored_in_keyring: bool = False
     file_path: str | None = None
+
+
+# 9. manage_calendar (Track B — Google Calendar CRUD via calendar.events scope)
+class ManageCalendarRequest(BaseModel):
+    action: Literal["list", "create", "update", "delete"]
+    calendar_id: str = "primary"
+    event_id: str | None = None
+    title: str | None = None
+    description: str | None = None
+    start_iso: str | None = None
+    end_iso: str | None = None
+    time_min: str | None = None
+    time_max: str | None = None
+    max_results: int = Field(default=20, ge=1, le=100)
+
+
+class ManageCalendarResponse(BaseModel):
+    ok: bool
+    event_id: str | None = None
+    event: dict[str, Any] | None = None
+    events: list[dict[str, Any]] = Field(default_factory=list)
+    summary: str
+    error: str | None = None
