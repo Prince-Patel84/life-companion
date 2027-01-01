@@ -139,3 +139,23 @@ No mobile app, no cloud sync/login (beyond optional encrypted folder mirror), no
   - Listen on both client-created (`ordered: true`) and remote-opened (`pc.ondatachannel`) DataChannels, and wrap REST calls in 3-try retries for transient `WinError 10054` SSL resets.
   - **Calm Network-Drop Recovery:** Never flash raw red JSON stack traces during a conversation; retry quietly 3× and show one gentle message (*"એક પળ, નેટવર્ક ફરી જોડાઈ રહ્યું છે..."*).
   - Steer Janakbhai's measured **`1.25×` pace (`~155–165 WPM`)**, rhythm markers, and Socratic turn-taking via `system_instruction` (no numeric speaking-rate slider in `speech_config`).
+
+---
+
+## 6. v1 Cloud Pivot (Option A) — 24/7 Cloudflare + Google Calendar + Mobile PWA
+
+Supersedes the laptop-only SQLCipher/FastAPI runtime for v1 so both co-builders can use it **24/7 free from both phone and laptop**.
+
+| Layer | v1 Choice (Free Tier) | Why |
+|---|---|---|
+| **Runtime & Frontend** | **Cloudflare Workers + Workers Static Assets** (`cf` CLI) | 24/7 free HTTPS, serves API + **Installable Mobile/Desktop PWA** (Android, iOS, laptop from 1 codebase). |
+| **Database** | **Cloudflare D1** (SQLite + FTS5 + `user_id` isolation) | Free tier (5 GB), mirrors our exact `schema.sql` (`goals`, `tasks`, `life_logs`, `proofs`, `dynamic_tables`, `dynamic_rows`, `nishkarsh`, `embeddings`, `alerts`, `settings`, `change_log`). |
+| **File & Photo Storage** | **User's Own Google Drive** (`drive.file` scope + compression) | Zero R2 needed — users own their own files inside one app folder (15 GB free). Photos auto-compress (`WebP`/resized) and docs compress (`gzip`/`zip`) before upload. |
+| **Auth & Calendar** | **Google OAuth 2.0** (`openid email profile` + `calendar.events` + `drive.file`) | One-tap **Google Login** + **full Google Calendar CRUD** (`manage_calendar` 9th tool) + **Drive file storage** (kept in Testing mode for co-builders = free, zero verification wait). |
+| **Voice & Quota Safety** | **Gemini Live (`gemini-live-1`) — Push-to-Talk Default** | Adopted from `@Vishwa7399` (Issue #10): push-to-talk default prevents burning free-tier quota on silence; auto-fallback to **keyboard / Web Speech** on `429`/quota errors; **mocked LLM in tests**. |
+| **Wisdom KB** | **Full 11-Video Curated Jivan Vidya KB** | All 11 Gujarati Shivir videos (`PLdhOr7qp9L-s`) pulled via `youtube-transcript-api`, semantically cleaned & topic-boundary chunked, hybrid cosine + FTS5 search. |
+| **Scheduled Checks** | **Workers Cron Triggers** | Runs deterministic anomaly checks & scheduled alerts 24/7 free. |
+
+### Revised 2-Week v1 Build Plan (Realistic for 2 Builders)
+- **Week 1 (Core Live Product):** Scaffold Worker (`cf init`) + D1 schema (with `user_id`), Google OAuth Login (Calendar + Drive scopes), **Installable PWA** shell, **Push-to-Talk Gemini Live** (`429` fallback + mocked tests), **compressed doc/photo uploads** to user's Google Drive + AI ingestion, core memory & `nishkarsh`, **full 11-video curated Jivan Vidya KB**.
+- **Week 2 (Calendar, Anomalies & Dogfood):** **Full Google Calendar CRUD (`manage_calendar`)**, 3 deterministic anomaly checks via Cron Triggers, **real daily dogfooding on both mobile & laptop** (Prince & Vishwa).
