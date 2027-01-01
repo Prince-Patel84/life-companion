@@ -159,3 +159,12 @@ Supersedes the laptop-only SQLCipher/FastAPI runtime for v1 so both co-builders 
 ### Revised 2-Week v1 Build Plan (Realistic for 2 Builders)
 - **Week 1 (Core Live Product):** Scaffold Worker (`cf init`) + D1 schema (with `user_id`), Google OAuth Login (Calendar + Drive scopes), **Installable PWA** shell, **Push-to-Talk Gemini Live** (`429` fallback + mocked tests), **compressed doc/photo uploads** to user's Google Drive + AI ingestion, core memory & `nishkarsh`, **full 11-video curated Jivan Vidya KB**.
 - **Week 2 (Calendar, Anomalies & Dogfood):** **Full Google Calendar CRUD (`manage_calendar`)**, 3 deterministic anomaly checks via Cron Triggers, **real daily dogfooding on both mobile & laptop** (Prince & Vishwa).
+
+### Issue Execution Sequence (Parallel, Zero Blocking)
+| Step | Track A (`@Vishwa7399`) | Track B (`@Prince-Patel84`) | Dependency |
+|---|---|---|---|
+| **0 (First)** | Merge PR #24 into `main` (both review) | Merge PR #24 into `main` (both review) | Shared contract base |
+| **1 (Parallel)** | **#18** D1 Schema (`user_id`, `nishkarsh`, `dynamic_rows`, `embeddings`) | **#20** Cloudflare Worker Scaffold (`cf`) + Google OAuth Login | Independent — start immediately |
+| **2 (Parallel)** | **#19** Full 11-Video Curated Jivan Vidya KB + Embeddings | **#23** Push-to-Talk Gemini Live (`1.25×` Gujarati) + `429` Fallback + PWA | Can mock **#18**/**#19** until ready |
+| **3 (Parallel)** | **#22** Hybrid Search (Cosine + FTS5) + Workers Cron Anomaly Checks | **#21** Google Calendar CRUD (`manage_calendar`) + Compressed Google Drive Uploads | **#22** uses **#18**+**#19**; **#21** uses **#20** |
+| **4 (Together)** | End-to-end integration + real mobile & laptop dogfooding | End-to-end integration + real mobile & laptop dogfooding | **#18**–**#23** merged |
