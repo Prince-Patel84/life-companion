@@ -1,6 +1,6 @@
 """Pydantic v2 contracts for all 8 tools in the Life Companion AI toolbelt.
 
-Shared between Track A (@Prince-Patel84) and Track B (@Vishwa7399).
+Shared between Track A (@Vishwa7399) and Track B (@Prince-Patel84).
 Change only via shared-contract PR reviewed by both tracks.
 """
 
