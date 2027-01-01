@@ -86,8 +86,8 @@ Designed for **2 co-builders both using Antigravity** so your two agents never f
 
 | Workstream | Owner | Folders Owned (Strict Lane) | Core Deliverable |
 |---|---|---|---|
-| **A — Data, Tools & Trust** | **`@Prince-Patel84`** | `src/db/*`, `src/tools/memory.py`, `src/tools/smart_search.py`, `src/tools/run_math.py`, `src/tools/manage_alert.py`, `src/tools/search_evidence.py`, `src/logging/*`, `kb/evidence_kb.json`, `tests/*` | SQLCipher + FTS5 + `dynamic_tables`, `change_log` (undo), `alerts`, `settings`, privacy-safe rotating JSONL logger, exact math tool, vetted KB, unit tests. |
-| **B — Gemini Live, Inputs & UI** | **`@Vishwa7399`** | `src/llm/*`, `src/tools/ingest_file.py`, `src/tools/manage_settings.py`, `src/tools/ask_ui_input.py`, `src/api/*`, `src/ui/*` | BYOK keyring setup, Gemini Live bidirectional voice + tool-calling loop, `ingest_file` (PDF/DOCX/Excel/Photo), `ask_ui_input` inline pop-ins, 1-screen UI + collapsible Antigravity-style Activity Trace. |
+| **A — Data, Tools & Trust** | **`@Vishwa7399`** | `src/db/*`, `src/tools/memory.py`, `src/tools/smart_search.py`, `src/tools/run_math.py`, `src/tools/manage_alert.py`, `src/tools/search_evidence.py`, `src/logging/*`, `kb/evidence_kb.json`, `tests/*` | SQLCipher + FTS5 + `dynamic_tables`, `change_log` (undo), `alerts`, `settings`, privacy-safe rotating JSONL logger, exact math tool, vetted KB, unit tests. |
+| **B — Gemini Live, Inputs & UI** | **`@Prince-Patel84`** | `src/llm/*`, `src/tools/ingest_file.py`, `src/tools/manage_settings.py`, `src/tools/ask_ui_input.py`, `src/api/*`, `src/ui/*` | BYOK keyring setup, Gemini Live bidirectional voice + tool-calling loop, `ingest_file` (PDF/DOCX/Excel/Photo), `ask_ui_input` inline pop-ins, 1-screen UI + collapsible Antigravity-style Activity Trace. |
 
 ### GitHub Workflow (Fast & Conflict-Free)
 - **Branches:** Protect `main` (always runnable). Every task gets a short-lived branch: `feat/a-<topic>`, `feat/b-<topic>`, or `fix/<topic>`. Squash-merge via **Pull Request** after a 2-minute check from your co-builder.

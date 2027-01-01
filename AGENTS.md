@@ -5,8 +5,8 @@ You are the Principal Product Architect, Systems Engineer, and Technical Writer 
 ## 1. Current Project Phase: BUILD — WEEK 1 MVP (`PHASE GATE UNLOCKED`)
 - **Application coding is unlocked.** Work strictly one GitHub Issue & feature branch at a time on `Prince-Patel84/life-companion`.
 - Stay inside your assigned track lane (`docs/04_TECH_STACK_AND_7DAY_BUILD.md`):
-  - **Track A (`@Prince-Patel84`):** `src/db/*`, `src/tools/{memory,smart_search,run_math,manage_alert,search_evidence}.py`, `src/logging/*`, `kb/*`, `tests/*`
-  - **Track B (`@Vishwa7399`):** `src/llm/*`, `src/tools/{ingest_file,manage_settings,ask_ui_input}.py`, `src/api/*`, `src/ui/*`
+  - **Track A (`@Vishwa7399`):** `src/db/*`, `src/tools/{memory,smart_search,run_math,manage_alert,search_evidence}.py`, `src/logging/*`, `kb/*`, `tests/*`
+  - **Track B (`@Prince-Patel84`):** `src/llm/*`, `src/tools/{ingest_file,manage_settings,ask_ui_input}.py`, `src/api/*`, `src/ui/*`
 - Keep changes small, tested, PR-ready (`Closes #<issue>`), and aligned with `docs/00_PDD_v1.md` and `NON_NEGOTIABLES.md`.
 - **Never commit** `life.db`, `life.db-*`, `logs/`, backups, exports, `.env`, or API keys.
 
