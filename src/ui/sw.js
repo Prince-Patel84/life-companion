@@ -1,10 +1,11 @@
 /*
  * Life Companion — Offline Shell Service Worker (Issue #23)
- * Caches only the static PWA shell. Private /api/* and /auth/* requests are
- * strictly network-only so personal data is never persisted in Cache Storage.
+ * Uses network-first for the static PWA shell so deployments show up
+ * immediately on every device, falling back to cache only when offline.
+ * Private /api/* and /auth/* requests are strictly network-only.
  */
 
-const CACHE_NAME = "life-companion-shell-v1";
+const CACHE_NAME = "life-companion-shell-v2";
 const SHELL_ASSETS = [
   "/",
   "/index.html",
@@ -37,10 +38,14 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/")) return;
 
   event.respondWith(
-    caches.match(event.request).then(
-      (cached) =>
-        cached ||
-        fetch(event.request).catch(() => caches.match("/index.html")),
-    ),
+    fetch(event.request)
+      .then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request).then((cached) => cached || caches.match("/index.html"))),
   );
 });
