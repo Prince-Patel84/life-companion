@@ -1,4 +1,4 @@
-# Track B Worker Test Matrix & Coverage (`Issue #20`)
+# Track B Worker Test Matrix & Coverage (`Issues #20, #9, #10, #23`)
 
 > **Living document** — updated whenever tests or routes change.
 > Run tests: `npm run test:worker`
@@ -6,15 +6,81 @@
 > Run automated GUI tests (screenshots): `npm run test:gui`
 
 ## Latest Measured Coverage (`node --experimental-test-coverage`)
-- **Tests:** **20 / 20 passing** (3 suites, ~234 ms)
-- **Overall:** **99.36% lines** · **91.84% branches** · **100.00% functions**
-  - `src/api/index.ts`: **100.00% lines** · **96.43% branches** · **100.00% funcs**
-  - `src/api/auth.ts`: **99.53% lines** · **89.90% branches** · **100.00% funcs** (only unreachable defensive JSON-parse catch at lines `169–170`)
-  - `src/api/retry.ts`: **98.08% lines** · **95.00% branches** · **100.00% funcs** (only unreachable post-loop fallback throw at lines `69–70`)
+- **Tests:** **42 / 42 passing** (10 suites, ~370 ms)
+- **Overall:** **98.04% lines** · **90.89% branches** · **96.24% functions**
+  - `src/api/gemini.ts`: **100.00% lines** · **95.65% branches** · **66.67% funcs**
+  - `src/api/tools.ts`: **100.00% lines** · **84.21% branches** · **100.00% funcs**
+  - `src/api/byok.ts`: **96.74% lines** · **89.80% branches** · **100.00% funcs**
+  - `src/api/auth.ts`: **99.53% lines** · **89.90% branches** · **100.00% funcs**
+  - `src/api/retry.ts`: **98.06% lines** · **95.00% branches** · **100.00% funcs**
+  - `src/api/index.ts`: **86.40% lines** · **86.76% branches** · **100.00% funcs**
+- **Playwright GUI + WebRTC Edge-Case Suite (`npm run test:gui`, real `cf dev`):** **20 / 20 passing** (desktop `1280×800` + mobile `390×844` across `gui.spec.ts` and `live-webrtc.spec.ts`).
+- **Typecheck (`npm run typecheck`):** `0 errors` (`strict: true`).
+- **Build (`npm run build` / `cf build`):** **PASSED** on Node `v22.24.0` (`41.20 kB` Worker bundle, gzip `11.48 kB`).
+- **Live Full Verification (`node src/api/live-full-verify.mjs`):** **PASSED LIVE (37s)** — real `gemini-live-1` WebRTC (`HTTP 200`, `dataChannelOpened=true`, `remoteAudioTrackReceived=true`), real **`search_evidence` `function_call` → `function_result` round-trip**, real **206-char live Gujarati transcript**, real `gemini-3.5-flash-lite` Gujarati fallback reply, and real Gujarati TTS voice synthesis (`125,328` audio bytes ready for automated voice-in testing).
+- **Real Spoken Voice-In → Voice-Out (`node src/api/live-audio-roundtrip.mjs`):** **PASSED LIVE (28s)** — synthesized real Gujarati speech via TTS (`177,166 B` 24kHz → `118,110 B` 16kHz PCM), streamed into live `gemini-live-1`, verified exact `inputTranscription` (*"નમસ્તે, આજે મારું મન થોડું થાકેલું છે."*), real Gujarati `outputTranscription` (*"નમસ્તે, ક્યારેક આવું અનુભવવું સ્વાભાવિક છે. થોડો આરામ કરો અને મનગમતી પ્રવૃત્તિ કરો, સારું લાગશે."*), and **`331,680 bytes` (~6.9s)** of spoken 24kHz PCM audio returned.
+  - *8 real bugs caught & fixed across live testing + code audit + screenshots:*
+    1. `getUserMedia()` required a secure origin (`http://127.0.0.1:...` instead of `about:blank`).
+    2. `gemini-2.5-flash` returned `HTTP 404` (*"no longer available to new users"*).
+    3. `gemini-flash-latest` hung > 120s without timeout → switched `GEMINI_TEXT_MODEL` to fast `gemini-3.5-flash-lite` + added `AbortSignal.timeout(20_000)`.
+    4. `live-01-welcome.png` caught missing vertical gap between `#status-banner-out` and `Continue with Google` → fixed with `.welcome-card .banner { margin-bottom: 1rem; }`.
+    5. **`output.transcript.delta` omits `source: "model"`** (only sent on `output.transcript.start`) — fixed `src/ui/app.js` to track `transcript_id -> source` Map so live Gujarati transcripts never get dropped.
+    6. `fetchGemini()` in `src/api/gemini.ts` had no timeout → added default `AbortSignal.timeout(20_000)`.
+    7. `src/ui/live.js` didn't listen to `pc.onconnectionstatechange` → added `onDisconnect` hook so dropped sessions reset `liveClient = null` calmly.
+    8. Multi-stream `output.transcript.start` concatenated words with no space (`"છું.જીવન"`) → added space boundary when `activeModelTranscriptId` changes.
 
 ---
 
-## Scenario-by-Scenario Status
+## Scenario-by-Scenario Status — Issues `#9`, `#10`, `#23` (TDD)
+
+### BYOK Gemini API Key Storage (`src/api/byok.ts`, Issue `#9`)
+- [x] `validateGeminiApiKeyFormat()` accepts valid Gemini keys and rejects empty, whitespace, too-short, or control-char keys
+- [x] `encryptSecret()` / `decryptSecret()` round-trips AES-256-GCM using domain-separated `lc-byok:` key derivation
+- [x] `decryptSecret()` returns `null` on corrupted format, tampered ciphertext, wrong secret, or empty IV (never throws)
+- [x] `saveUserGeminiKey()` stores ciphertext only (never plaintext) in D1 `settings` scoped strictly to `user_id`
+- [x] `user_id` isolation: User A cannot read, overwrite, or delete User B's BYOK key
+- [x] `deleteUserGeminiKey()` removes only the authenticated user's key
+- [x] `resolveGeminiApiKey()` prefers user's D1 BYOK key, falls back to `env.GEMINI_API_KEY`, returns `null` if neither set
+- [x] `GET /api/settings/gemini-key` returns `{ configured, source }` only — **never returns plaintext or ciphertext key**
+- [x] `PUT /api/settings/gemini-key` rejects invalid key (`400`), missing `SESSION_SECRET` (`503`), and never echoes the key in response JSON
+- [x] `DELETE /api/settings/gemini-key` clears key and returns `{ ok: true, configured: false }`
+- [x] All `/api/settings/gemini-key` routes require auth (`401` when logged out)
+
+### Thin Gemini Live & Fallback Client (`src/api/gemini.ts`, Issues `#9`, `#23`)
+- [x] `JANAKBHAI_GUJARATI_SYSTEM_INSTRUCTION` includes natural Gujarati cadence markers (`એટલે`, `ઠીક છે ને?`, `વાત પહોંચે છે?`), `1.25×` pace guidance, Give First / Ask Little, Listen-Only, Comeback Rule, and Crisis Escalation
+- [x] `buildLiveToolDeclarations()` emits all 9 tool contracts as `type: "function"` declarations
+- [x] `createLiveSession()` calls `POST /v1beta/interactions` (`model: "gemini-live-1"`, `store: false`, `thinking_level: "low"`, `speech_config: [{ voice: "Fola", language: "gu-IN" }]`) and `POST /v1beta/interactions/{id}/auth_tokens`
+- [x] `createLiveSession()` returns `{ interaction_id, auth_token, model, stun_url, system_instruction, quota_fallback: false }` and never exposes the API key
+- [x] `createLiveSession()` retries transient `503` / network drop up to 3× and succeeds on recovery
+- [x] `createLiveSession()` detects `429` / `quota_exceeded` / `RESOURCE_EXHAUSTED` immediately and returns calm `GeminiQuotaError` (`fallback: "keyboard"`, zero raw JSON/stack traces)
+- [x] `createLiveSession()` handles missing `interaction.id` or `auth_token` or non-retryable `4xx` cleanly without leaking secrets
+- [x] `generateTextFallbackReply()` sends keyboard/Web Speech message to Gemini REST endpoint, extracts reply text, retries transient `503`, and maps `429` to `GeminiQuotaError`
+- [x] `POST /api/live/session` requires auth (`401`), returns `400 byok_key_missing` when no key configured, `200` ephemeral token on success, `429` calm quota fallback JSON on quota error
+- [x] `POST /api/chat` requires auth (`401`), validates non-empty message (`400`), returns `{ reply_text, fallback_mode: true }` on success, calm `429` notice on quota error
+
+### 9-Tool Dispatch Registry & Activity Trace (`src/api/tools.ts`, Issue `#10`)
+- [x] Recognizes all 9 contract tools (`memory`, `smart_search`, `run_math`, `manage_alert`, `manage_settings`, `search_evidence`, `ingest_file`, `ask_ui_input`, `manage_calendar`)
+- [x] Rejects unknown tool names safely with `status: "error"` and calm message (no stack trace)
+- [x] Multi-intent batch dispatch executes multiple tool calls in one turn (mocking Track A tools) and builds `ToolActivityGroup` (`summary_label`, `total_duration_ms`, `items`)
+- [x] Activity Trace preserves `trust_tag` (`your_data` / `jivan_vidya` / `test_guess`), clickable `source_url` & `timestamp` (`D3 · 01:04:45–01:06:10`), and `undo_id`
+- [x] `ask_ui_input` with `is_secret: true` strictly scrubs `value` to `null` in both response and Activity Trace (`stored_in_keyring: true` / zero secret echo)
+- [x] `manage_settings` handler reads/writes/lists D1 `settings` scoped to `user_id` AND blocks reading/writing/listing `byok_gemini_api_key` via tool call (security boundary)
+- [x] Default unwired Track A / future Track B tools return calm `status: "error"` (`tool_not_wired`) without crashing
+- [x] Unexpected async throw inside a tool handler is caught and returned as calm `status: "error"` (no leaked stack trace)
+- [x] `POST /api/tools/dispatch` requires auth (`401`), ignores any client-supplied `user_id` (uses verified session `user_id`), validates payload (`400`)
+
+### Installable PWA, Hold-to-Speak & Fallback GUI (`src/ui/*`, `src/api/gui.spec.ts`, Issue `#23`)
+- [x] `manifest.webmanifest` includes valid `name`, `start_url`, `display: "standalone"`, White & Orange colors (`#fffaf5`, `#ea580c`), and `icons` (`icon.svg`)
+- [x] `sw.js` caches offline shell assets and explicitly skips caching `/api/*` and `/auth/*`
+- [x] `decodeEventFrame()` decodes binary `ArrayBuffer` and `Uint8Array` UTF-8 JSON frames safely and ignores malformed frames
+- [x] Desktop (`1280×800`) + Mobile (`390×844`) logged-in state shows Hold-to-Speak button, BYOK Gemini key card, Keyboard fallback input, and collapsible Activity Trace using White & Orange tokens with **English-only UI chrome**
+- [x] Zero horizontal overflow and zero console errors on both desktop and mobile
+- [x] `429` quota response on `/api/live/session` automatically activates calm keyboard / Web Speech fallback banner with zero raw JSON or stack traces
+- [x] Sending a keyboard fallback turn renders the companion's Gujarati reply cleanly and expands Activity Trace with clickable `D3 · 01:05:01` Shivir link
+
+---
+
+## Scenario-by-Scenario Status — Issue `#20` (Existing Baseline)
 
 ### Health Check (`GET /api/health`)
 - [x] Reports `ok: true`, `d1_bound: true`, `oauth_configured: false` when secrets are missing (`worker.test.ts`)
@@ -43,8 +109,8 @@
 - [x] Missing `SESSION_SECRET` → calm `503 auth_not_configured` (`auth.test.ts`)
 - [x] Missing cookie → `401 unauthorized` (`auth.test.ts`, `worker.test.ts`)
 - [x] Tampered signature → `401 session_expired` (`auth.test.ts`, `worker.test.ts`)
-- [x] Expired token (> 7 days) → rejected (`auth.test.ts`)
-- [x] Malformed session payload / corrupted `lc_gtok` cookie / wrong key → safely returns `null` without throwing (`auth.test.ts`)
+- [x] Expired token (> 7 days) → rejected `401 session_expired` (`auth.test.ts`)
+- [x] Malformed session payload / corrupted `lc_gtok` cookie → safely returns `null` without throwing (`auth.test.ts`)
 - [x] `GET /auth/me` unauthenticated → `401`; authenticated → returns verified `user_id`, granted scope names, `has_refresh_token`, **never returns raw tokens** (`worker.test.ts`)
 - [x] `GET /api/me` valid cookie + healthy D1 → `200` with verified `user_id` and `d1_ready: true` (`worker.test.ts`)
 - [x] `GET /api/me` valid cookie + failing D1 → `200` with `d1_ready: false`, **no stack trace leaked** (`worker.test.ts`)
@@ -54,36 +120,11 @@
 ### Logout, Static Assets & Fault Handling
 - [x] `POST /auth/logout` clears all 3 cookies (`Max-Age=0`) (`worker.test.ts`)
 - [x] Non-`/api/*` & non-`/auth/*` routes fall through to Workers Static Assets (`worker.test.ts`)
-- [x] Unexpected async throw in `env.ASSETS.fetch()` → calm `500 internal_error`, **no stack trace leaked** *(real bug caught & fixed!)* (`worker.test.ts`)
+- [x] Unexpected async throw in `env.ASSETS.fetch()` → calm `500 internal_error`, **no stack trace leaked** (`worker.test.ts`)
 - [x] Retry helper handles `429`/`503`, ignores `body.cancel()` errors, and returns final `503` after exhausting retries (`retry.test.ts`)
-
-### Verified Live on Deployed Worker (`https://life-companion.gentle-leaf-8473.workers.dev`)
-- [x] **Live Production `/api/health`:** `200 OK`, `d1_bound: true`, `oauth_configured: true`, all 5 scopes listed, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, zero leaked secrets.
-- [x] **Live Production `/auth/login`:** `HTTP 302` redirecting straight to `accounts.google.com` with `redirect_uri=https://life-companion.gentle-leaf-8473.workers.dev/auth/callback` and `lc_oauth_state` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, `Max-Age=600`).
-- [x] **Live Production Auth Gate (`/api/me`, `/auth/me`, `/api/unknown` unauthenticated):** All return `401 unauthorized` JSON (auth runs before 404; zero stack traces or secrets leaked).
-- [x] **Live Production CSRF Guard (`/auth/callback?code=bad&state=wrong`):** Returns `400 invalid_oauth_state` cleanly.
-- [x] **Live Production Static Asset Hygiene (`/gui.spec.ts`):** Returns `404 Not Found` (confirmed moved out of public static assets and re-deployed).
-- [x] **Real Google OAuth Consent Flow (Local `cf dev`):** Verified live by Prince (`princegithub84@gmail.com`) against real Google Cloud OAuth 2.0 (`openid email profile`, `calendar.events`, `drive.file`).
-- [x] **Live Production Google OAuth Callback on HTTPS URL:** Verified live by Prince on `https://life-companion.gentle-leaf-8473.workers.dev` (callback + `lc_session` + signed-in `/api/me` working).
-- [x] **Real Browser Logged-In View (`src/ui/app.js`):** Real Google login redirects back to `/` and signs in cleanly.
-- [x] **Real Browser GUI Check — Desktop (`1280×800`):** `/` (`200`), `styles.css` (`200`), `theme.css` (`200`), `app.js` (`200`), `manifest.webmanifest` (`200`), zero console errors, zero clipped/overlapping elements.
-- [x] **Real Browser GUI Check — Mobile (`390×844`):** `350.4px` card, `20px` horizontal padding, zero horizontal scrollbar, `48px` tap target.
-- [x] **Real Browser 3× Retry Banner (`src/ui/app.js`):** Observed 4 total `GET /api/me -> 503` attempts with calm English banner (*"One moment, reconnecting gently..."*) settling to gentle fallback message.
-
-### Not Yet Tested
-- *(None for Issue #20 Worker/OAuth MVP — all planned checks passing!)*
 
 ---
 
-## Textbook Software Testing Types Checklist
-- [x] **Unit Testing:** Pure functions in `auth.ts` & `retry.ts` (`auth.test.ts`, `retry.test.ts`).
-- [x] **Integration Testing (Mocked Upstreams):** Full `worker.fetch()` HTTP routing + cookies + crypto + mocked D1/Google (`worker.test.ts`).
-- [x] **Negative / Security Testing:** CSRF mismatch, tampered/expired/malformed cookies, secret non-leakage, `ALLOWED_EMAILS` gate, auth-before-404.
-- [x] **Fault-Injection / Resilience Testing:** Network drops, `429`/`503` retries, `body.cancel()` failure, D1 failure, async `ASSETS` crash.
-- [x] **Static Analysis / Type Safety:** `tsc --noEmit` (`strict: true`, 0 errors).
-- [x] **Build Verification:** `cf build` (Vite + Cloudflare Workers bundle + static assets).
-- [x] **Contract Testing (Python shared schemas):** `pytest` (`4/4` on `src/contracts/*` & `src/db/schema.sql`).
-- [x] **Automated Playwright GUI Suite (`npm run test:gui`, `src/api/gui.spec.ts`):** **6 / 6 passing** — desktop (`1280×800`) + mobile (`390×844`) across **logged-out**, **logged-in**, and **503/offline retry banner** (calm English text + 4 total attempts), saving 6 screenshots to `test-results/screenshots/`.
-- [x] **Frontend GUI Testing (Real Browser + Playwright):** Desktop + mobile visual check, assets, console errors, offline/503 retry banner, login button click, mocked logged-in profile + Sign Out.
-- [x] **Live Environment Smoke / Acceptance Testing (Local Google OAuth + Deployed Worker):** `/api/health` & `/auth/login` verified live on `https://life-companion.gentle-leaf-8473.workers.dev`; local Google login verified live on `http://localhost:5173`.
-- [ ] **Load / Performance Testing:** Not needed yet for 2-user private v1 MVP (add before public launch).
+## Verified Live vs Mocked / Automated Status
+- **Mocked / Automated Verified:** Issues `#9`, `#10`, `#23` (Gemini Live `auth_tokens`, WebRTC helper, `429` fallback, 9-tool dispatch, BYOK encrypted D1 storage, PWA shell).
+- **Not Yet Verified Live:** Real Gemini Live (`gemini-live-1`) WebRTC audio session with a live BYOK key on real Android/iOS/desktop devices, and live Track A D1 tool handlers once `#4`/`#5`/`#6`/`#7`/`#19`/`#22` land in Workers.

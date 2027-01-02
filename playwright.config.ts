@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./src/api",
-  testMatch: "**/gui.spec.ts",
+  testMatch: ["**/gui.spec.ts", "**/live-webrtc.spec.ts"],
   fullyParallel: true,
   retries: 0,
   reporter: [["list"], ["html", { open: "never" }]],
@@ -10,6 +10,12 @@ export default defineConfig({
     baseURL: "http://localhost:5173",
     screenshot: "on",
     trace: "retain-on-failure",
+    launchOptions: {
+      args: [
+        "--use-fake-ui-for-media-stream",
+        "--use-fake-device-for-media-stream",
+      ],
+    },
   },
   projects: [
     {

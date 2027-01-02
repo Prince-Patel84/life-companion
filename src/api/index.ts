@@ -1,15 +1,21 @@
 /**
- * Track B — Cloudflare Worker main entrypoint (Issue #20).
+ * Track B — Cloudflare Worker main entrypoint (Issues #20, #9, #10, #23).
  *
  * Routes:
- *   GET  /api/health      Public health & binding readiness check
- *   GET  /auth/login      Start Google OAuth 2.0 flow (openid email profile, calendar.events, drive.file)
- *   GET  /auth/callback   Exchange OAuth code, set signed session + encrypted token cookies
- *   POST /auth/logout     Clear session cookies
- *   GET  /auth/me         Return verified user + granted scope names (no tokens)
- *   GET  /api/me          Protected example route receiving verified `user_id` + D1 probe
- *   *    /api/*           Protected by session auth middleware
- *   *    (other paths)    Served by Workers Static Assets (src/ui/)
+ *   GET    /api/health               Public health & binding readiness check
+ *   GET    /auth/login               Start Google OAuth 2.0 flow
+ *   GET    /auth/callback            Exchange OAuth code, set signed session + encrypted token cookies
+ *   POST   /auth/logout              Clear session cookies
+ *   GET    /auth/me                  Return verified user + granted scope names (no tokens)
+ *   GET    /api/me                   Protected example route receiving verified `user_id` + D1 probe
+ *   GET    /api/settings/gemini-key  Check BYOK Gemini key status (never returns key)
+ *   PUT    /api/settings/gemini-key  Save encrypted BYOK Gemini key for current user_id
+ *   DELETE /api/settings/gemini-key  Delete current user's BYOK Gemini key
+ *   POST   /api/live/session         Mint ephemeral Gemini Live (`gemini-live-1`) auth token
+ *   POST   /api/chat                 Quiet keyboard / Web Speech fallback turn
+ *   POST   /api/tools/dispatch       Execute validated tool batch & return Activity Trace
+ *   *      /api/*                    Protected by session auth middleware
+ *   *      (other paths)             Served by Workers Static Assets (src/ui/)
  */
 
 import {
@@ -21,8 +27,20 @@ import {
   OAUTH_SCOPES,
   requireAuth,
 } from "./auth.ts";
+import { handleByokDelete, handleByokSave, handleByokStatus, resolveGeminiApiKey } from "./byok.ts";
+import {
+  CALM_QUOTA_FALLBACK_MESSAGE_EN,
+  createLiveSession,
+  GeminiQuotaError,
+  GeminiUpstreamError,
+  generateTextFallbackReply,
+  type ChatTurn,
+} from "./gemini.ts";
 import { CALM_RETRY_MESSAGE_EN, calmErrorResponse, CalmNetworkError, jsonResponse } from "./retry.ts";
-import type { Env } from "./types.ts";
+import { createToolDispatcher } from "./tools.ts";
+import type { Env, ToolCallInput } from "./types.ts";
+
+const defaultDispatcher = createToolDispatcher();
 
 async function checkD1Ready(db: D1Database | undefined): Promise<boolean> {
   if (!db) return false;
@@ -82,6 +100,138 @@ export default {
             picture: user.picture ?? null,
             d1_ready: d1Ready,
           });
+        }
+
+        // BYOK Gemini API key endpoints (Issue #9).
+        if (pathname === "/api/settings/gemini-key" && method === "GET") {
+          return await handleByokStatus(env, user.user_id);
+        }
+        if (pathname === "/api/settings/gemini-key" && method === "PUT") {
+          return await handleByokSave(request, env, user.user_id);
+        }
+        if (pathname === "/api/settings/gemini-key" && method === "DELETE") {
+          return await handleByokDelete(env, user.user_id);
+        }
+
+        // Gemini Live ephemeral session token endpoint (Issue #23).
+        if (pathname === "/api/live/session" && method === "POST") {
+          const resolved = await resolveGeminiApiKey(env, user.user_id);
+          if (!resolved) {
+            return calmErrorResponse(
+              "byok_key_missing",
+              "Please add your Gemini API key first to start voice mode.",
+              400,
+              true,
+            );
+          }
+          try {
+            const session = await createLiveSession(resolved.apiKey);
+            return jsonResponse(session);
+          } catch (err) {
+            if (err instanceof GeminiQuotaError) {
+              return jsonResponse(
+                {
+                  error: {
+                    code: err.code,
+                    message: CALM_QUOTA_FALLBACK_MESSAGE_EN,
+                    recoverable: true,
+                    fallback: err.fallback,
+                  },
+                },
+                429,
+              );
+            }
+            if (err instanceof GeminiUpstreamError) {
+              return calmErrorResponse(err.code, err.message, err.status, true);
+            }
+            throw err;
+          }
+        }
+
+        // Calm keyboard / Web Speech fallback turn (Issues #10 & #23).
+        if (pathname === "/api/chat" && method === "POST") {
+          let body: { message?: unknown; history?: unknown };
+          try {
+            body = (await request.json()) as { message?: unknown; history?: unknown };
+          } catch {
+            return calmErrorResponse("invalid_json", "Please type a short message and try again.", 400, true);
+          }
+          const message = typeof body.message === "string" ? body.message.trim() : "";
+          if (!message) {
+            return calmErrorResponse("empty_message", "Please type a short message first.", 400, true);
+          }
+          const resolved = await resolveGeminiApiKey(env, user.user_id);
+          if (!resolved) {
+            return calmErrorResponse(
+              "byok_key_missing",
+              "Please add your Gemini API key first to start chatting.",
+              400,
+              true,
+            );
+          }
+          const history: ChatTurn[] = Array.isArray(body.history)
+            ? body.history
+                .filter(
+                  (t): t is ChatTurn =>
+                    Boolean(t) &&
+                    typeof t === "object" &&
+                    ((t as ChatTurn).role === "user" || (t as ChatTurn).role === "model") &&
+                    typeof (t as ChatTurn).text === "string",
+                )
+                .slice(-8)
+            : [];
+          try {
+            const reply = await generateTextFallbackReply(resolved.apiKey, message, history);
+            return jsonResponse(reply);
+          } catch (err) {
+            if (err instanceof GeminiQuotaError) {
+              return jsonResponse(
+                {
+                  error: {
+                    code: err.code,
+                    message: CALM_QUOTA_FALLBACK_MESSAGE_EN,
+                    recoverable: true,
+                    fallback: err.fallback,
+                  },
+                },
+                429,
+              );
+            }
+            if (err instanceof GeminiUpstreamError) {
+              return calmErrorResponse(err.code, err.message, err.status, true);
+            }
+            throw err;
+          }
+        }
+
+        // 9-tool dispatch orchestration endpoint (Issue #10).
+        if (pathname === "/api/tools/dispatch" && method === "POST") {
+          let body: { turn_id?: unknown; calls?: unknown };
+          try {
+            body = (await request.json()) as { turn_id?: unknown; calls?: unknown };
+          } catch {
+            return calmErrorResponse("invalid_json", "Invalid tool dispatch request.", 400, true);
+          }
+          if (!Array.isArray(body.calls)) {
+            return calmErrorResponse("invalid_calls", "Tool calls must be a list.", 400, true);
+          }
+          const turnId =
+            typeof body.turn_id === "string" && body.turn_id.trim()
+              ? body.turn_id.trim()
+              : `turn_${Date.now()}`;
+          const calls: ToolCallInput[] = body.calls.filter(
+            (c): c is ToolCallInput =>
+              Boolean(c) &&
+              typeof c === "object" &&
+              typeof (c as ToolCallInput).call_id === "string" &&
+              typeof (c as ToolCallInput).name === "string",
+          );
+          // Always inject verified session `user_id` — ignore any client-supplied user_id.
+          const outcome = await defaultDispatcher.executeBatch(turnId, calls, {
+            userId: user.user_id,
+            db: env.DB,
+          });
+          return jsonResponse(outcome);
         }
 
         return calmErrorResponse("not_found", "That endpoint does not exist yet.", 404, false);

@@ -2,45 +2,178 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#ea580c" />
     <title>Life Companion</title>
     <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <main class="shell">
-      <section class="card">
+    <!-- Signed-out welcome -->
+    <main id="signed-out-view" class="welcome-shell">
+      <section class="welcome-card">
+        <img src="/icon.svg" class="brand-mark-lg" alt="" aria-hidden="true" />
         <p class="eyebrow">Private · Voice-First</p>
         <h1>Life Companion</h1>
         <p class="subtitle">
-          One quiet place for your life pillars, 10-minute steps, and reflections.
+          A calm space for your life pillars, honest 10-minute steps, and daily reflections.
         </p>
 
-        <div id="status-banner" class="banner hidden" role="status" aria-live="polite"></div>
+        <div id="status-banner-out" class="banner hidden" role="status" aria-live="polite"></div>
 
-        <div id="signed-out-view">
-          <a id="login-btn" class="btn primary" href="/auth/login">
-            Continue with Google
-          </a>
-          <p class="hint">
-            Connects sign-in, Google Calendar, and your private Google Drive app folder.
-          </p>
+        <a id="login-btn" class="btn primary login-cta" href="/auth/login">
+          Continue with Google
+        </a>
+        <p class="trust-note">
+          Connects sign-in, Google Calendar, and your private Google Drive app folder.
+        </p>
+      </section>
+    </main>
+
+    <!-- Signed-in Gemini-style full-viewport app -->
+    <div id="signed-in-view" class="app-shell hidden">
+      <header class="topbar">
+        <div class="brand-group">
+          <img src="/icon.svg" class="brand-mark" alt="" aria-hidden="true" />
+          <span class="brand-title">Life Companion</span>
         </div>
 
-        <div id="signed-in-view" class="hidden">
-          <div class="profile">
-            <img id="user-avatar" class="avatar hidden" alt="Profile" />
-            <div>
+        <div class="topbar-right">
+          <span id="voice-state" class="state-pill">Ready</span>
+          <button
+            id="account-toggle"
+            class="avatar-btn"
+            type="button"
+            aria-label="Account and settings"
+            aria-expanded="false"
+            aria-controls="account-popover"
+          >
+            <img id="user-avatar" class="avatar-img hidden" alt="Profile" />
+            <span id="avatar-fallback" class="avatar-fallback" aria-hidden="true">U</span>
+          </button>
+        </div>
+
+        <!-- Clean slide-down Account & Settings popover (keeps canvas 100% calm) -->
+        <aside id="account-popover" class="popover hidden" aria-label="Account and Settings">
+          <div class="popover-head">
+            <div class="profile-meta">
               <p id="user-name" class="name"></p>
               <p id="user-email" class="email"></p>
             </div>
           </div>
-          <p id="db-status" class="hint"></p>
-          <button id="logout-btn" class="btn secondary" type="button">Sign out</button>
+
+          <div class="sync-row">
+            <span class="sync-dot" aria-hidden="true"></span>
+            <p id="db-status" class="sync-text"></p>
+          </div>
+
+          <div class="popover-divider"></div>
+
+          <details id="byok-section" class="settings-details">
+            <summary class="settings-summary">
+              <span class="popover-label">Gemini API Key</span>
+              <span id="byok-status-badge" class="badge">Not set</span>
+            </summary>
+            <p class="popover-hint">
+              Stored encrypted per account. Never shown again or sent to the AI transcript.
+            </p>
+            <form id="byok-form" class="byok-form">
+              <input
+                id="byok-input"
+                class="input"
+                type="password"
+                placeholder="Paste your Gemini API key"
+                autocomplete="off"
+              />
+              <div class="byok-actions">
+                <button id="byok-save-btn" class="btn primary compact-btn" type="submit">Save Key</button>
+                <button id="byok-delete-btn" class="btn secondary compact-btn" type="button">Remove</button>
+              </div>
+            </form>
+          </details>
+
+          <div class="popover-divider"></div>
+
+          <button id="logout-btn" class="btn ghost full" type="button">Sign out</button>
+        </aside>
+      </header>
+
+      <main class="canvas">
+        <div class="canvas-scroll">
+          <div id="status-banner" class="banner hidden" role="status" aria-live="polite"></div>
+
+          <!-- Empty-state hero (Gemini-style calm greeting + starter chips) -->
+          <section id="empty-state" class="hero">
+            <h2 class="hero-heading">Speak when you are ready.</h2>
+            <p class="hero-sub">
+              Hold the microphone to talk naturally in Gujarati, or start with a quiet prompt.
+            </p>
+            <div class="chip-row" aria-label="Quick prompts">
+              <button class="prompt-chip" type="button" data-prompt="Just listen for a moment">Just listen</button>
+              <button class="prompt-chip" type="button" data-prompt="Help me take one small 10-minute step">10-minute step</button>
+              <button class="prompt-chip" type="button" data-prompt="Let's reflect on my day so far">Reflect on today</button>
+            </div>
+          </section>
+
+          <!-- Multi-turn conversation thread -->
+          <div id="thread" class="thread hidden" aria-live="polite"></div>
+
+          <!-- Latest companion reply & quiet Activity Trace (kept accessible for tests & screen readers) -->
+          <article id="reply-card" class="reply-block hidden" aria-live="polite">
+            <div class="reply-row">
+              <img src="/icon.svg" class="reply-avatar" alt="" aria-hidden="true" />
+              <div class="reply-content">
+                <p id="reply-text" class="reply-text"></p>
+                <section id="trace-panel" class="trace-strip hidden" aria-label="Activity Trace">
+                  <button id="trace-toggle" class="trace-toggle" type="button" aria-expanded="false">
+                    <span id="trace-summary">Activity Trace</span>
+                    <span class="trace-chevron" aria-hidden="true">▾</span>
+                  </button>
+                  <ul id="trace-list" class="trace-list hidden"></ul>
+                </section>
+              </div>
+            </div>
+          </article>
         </div>
-      </section>
-    </main>
+
+        <!-- Gemini-style floating bottom composer dock -->
+        <div class="dock">
+          <form id="chat-form" class="composer">
+            <input
+              id="chat-input"
+              class="composer-input"
+              type="text"
+              placeholder="Write a message..."
+              autocomplete="off"
+            />
+            <button id="dictate-btn" class="composer-text-btn" type="button" aria-label="Dictate" title="Dictate">
+              Dictate
+            </button>
+            <button
+              id="ptt-btn"
+              class="ptt-orb"
+              type="button"
+              aria-pressed="false"
+              aria-label="Hold to speak"
+              title="Hold to speak in Gujarati"
+            >
+              <svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="11" rx="3" />
+                <path d="M5 11a7 7 0 0 0 14 0" />
+                <line x1="12" y1="18" x2="12" y2="21" />
+                <line x1="9" y1="21" x2="15" y2="21" />
+              </svg>
+            </button>
+            <button id="chat-send-btn" class="composer-send-btn" type="submit">
+              Send
+            </button>
+          </form>
+          <p class="dock-hint">Hold the mic button to speak in Gujarati · Release to listen</p>
+          <audio id="live-audio" autoplay playsinline class="hidden"></audio>
+        </div>
+      </main>
+    </div>
 
     <script src="/app.js" type="module"></script>
   </body>

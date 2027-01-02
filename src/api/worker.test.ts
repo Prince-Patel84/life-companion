@@ -469,4 +469,190 @@ describe("Worker end-to-end edge cases", () => {
       globalThis.fetch = originalFetch;
     }
   });
+
+  it("wires BYOK, Live session (including 429 fallback), Chat fallback, and Tools dispatch behind auth", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const validCookie = await signSessionToken(
+      { user_id: "google:u_live", email: "prince@example.com", name: "Prince", iat: now, exp: now + 300 },
+      TEST_SECRET,
+    );
+    const authHeader = {
+      Cookie: `${SESSION_COOKIE_NAME}=${encodeURIComponent(validCookie)}`,
+      "Content-Type": "application/json",
+    };
+
+    const settingsStore = new Map<string, string>();
+    const db = {
+      prepare(sql: string) {
+        let args: unknown[] = [];
+        const stmt = {
+          bind(...vals: unknown[]) {
+            args = vals;
+            return stmt;
+          },
+          async first<T>() {
+            if (sql.includes("SELECT value_json FROM settings")) {
+              const v = settingsStore.get(`${args[0]}::${args[1]}`);
+              return (v !== undefined ? { value_json: v } : null) as T | null;
+            }
+            return { ok: 1 } as T;
+          },
+          async all<T>() {
+            const results: Array<{ key: string; value_json: string }> = [];
+            for (const [k, v] of settingsStore.entries()) {
+              if (k.startsWith(`${args[0]}::`)) results.push({ key: k.slice(String(args[0]).length + 2), value_json: v });
+            }
+            return { results: results as T[] };
+          },
+          async run() {
+            if (sql.includes("INSERT INTO settings")) {
+              settingsStore.set(`${args[0]}::${args[1]}`, String(args[2]));
+            } else if (sql.includes("DELETE FROM settings")) {
+              settingsStore.delete(`${args[0]}::${args[1]}`);
+            }
+            return { success: true };
+          },
+        };
+        return stmt;
+      },
+    } as unknown as D1Database;
+
+    const env = makeEnv({ DB: db });
+
+    // 1. All new routes require auth (401).
+    for (const [path, method] of [
+      ["/api/settings/gemini-key", "GET"],
+      ["/api/live/session", "POST"],
+      ["/api/chat", "POST"],
+      ["/api/tools/dispatch", "POST"],
+    ]) {
+      const r = await worker.fetch(new Request(`https://life.example.com${path}`, { method }), env);
+      assert.equal(r.status, 401, `${method} ${path} should require auth`);
+    }
+
+    // 2. Missing BYOK key -> 400 byok_key_missing on /api/live/session and /api/chat.
+    const noKeyLive = await worker.fetch(
+      new Request("https://life.example.com/api/live/session", { method: "POST", headers: authHeader }),
+      env,
+    );
+    assert.equal(noKeyLive.status, 400);
+
+    // 3. Save BYOK key & verify status (never echoes key).
+    const fakeKey = "AIzaSyWorkerIntegrationKey_12345";
+    const saveRes = await worker.fetch(
+      new Request("https://life.example.com/api/settings/gemini-key", {
+        method: "PUT",
+        headers: authHeader,
+        body: JSON.stringify({ api_key: fakeKey }),
+      }),
+      env,
+    );
+    assert.equal(saveRes.status, 200);
+    assert.equal((await saveRes.text()).includes(fakeKey), false);
+
+    // 4. Mock Gemini Live success + 429 quota fallback + Chat fallback + validation errors.
+    const badChatJson = await worker.fetch(
+      new Request("https://life.example.com/api/chat", { method: "POST", headers: authHeader, body: "{bad" }),
+      env,
+    );
+    assert.equal(badChatJson.status, 400);
+
+    const emptyChat = await worker.fetch(
+      new Request("https://life.example.com/api/chat", {
+        method: "POST",
+        headers: authHeader,
+        body: JSON.stringify({ message: "   " }),
+      }),
+      env,
+    );
+    assert.equal(emptyChat.status, 400);
+
+    const originalFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = async (input: string | URL | Request) => {
+        const u = String(input);
+        if (u.endsWith("/v1beta/interactions")) {
+          return new Response(JSON.stringify({ id: "int_worker_1" }), { status: 200 });
+        }
+        if (u.endsWith("/v1beta/interactions/int_worker_1/auth_tokens")) {
+          return new Response(JSON.stringify({ auth_token: "auth_tokens/tok_1" }), { status: 200 });
+        }
+        if (u.includes(":generateContent")) {
+          return new Response(
+            JSON.stringify({ candidates: [{ content: { parts: [{ text: "નમસ્તે! બોલો, આજે કેવું છે?" }] } }] }),
+            { status: 200 },
+          );
+        }
+        return new Response("not found", { status: 404 });
+      };
+
+      const liveOk = await worker.fetch(
+        new Request("https://life.example.com/api/live/session", { method: "POST", headers: authHeader }),
+        env,
+      );
+      assert.equal(liveOk.status, 200);
+      const liveBody = (await liveOk.json()) as { interaction_id: string; auth_token: string };
+      assert.equal(liveBody.interaction_id, "int_worker_1");
+      assert.equal(liveBody.auth_token, "auth_tokens/tok_1");
+
+      const chatOk = await worker.fetch(
+        new Request("https://life.example.com/api/chat", {
+          method: "POST",
+          headers: authHeader,
+          body: JSON.stringify({ message: "નમસ્તે", history: [{ role: "model", text: "બોલો" }] }),
+        }),
+        env,
+      );
+      assert.equal(chatOk.status, 200);
+      assert.equal(((await chatOk.json()) as { reply_text: string }).reply_text, "નમસ્તે! બોલો, આજે કેવું છે?");
+
+      // Simulate 429 quota exhaustion.
+      globalThis.fetch = async () => new Response(JSON.stringify({ error: { status: "RESOURCE_EXHAUSTED" } }), { status: 429 });
+      const live429 = await worker.fetch(
+        new Request("https://life.example.com/api/live/session", { method: "POST", headers: authHeader }),
+        env,
+      );
+      assert.equal(live429.status, 429);
+      const qBody = (await live429.json()) as { error: { fallback: string; code: string } };
+      assert.equal(qBody.error.code, "quota_exceeded");
+      assert.equal(qBody.error.fallback, "keyboard");
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+
+    // 5. Tools dispatch ignores client user_id and isolates by verified session user_id.
+    const badDispatch = await worker.fetch(
+      new Request("https://life.example.com/api/tools/dispatch", {
+        method: "POST",
+        headers: authHeader,
+        body: JSON.stringify({ calls: "not-an-array" }),
+      }),
+      env,
+    );
+    assert.equal(badDispatch.status, 400);
+
+    const dispatchRes = await worker.fetch(
+      new Request("https://life.example.com/api/tools/dispatch", {
+        method: "POST",
+        headers: authHeader,
+        body: JSON.stringify({
+          turn_id: "t_dispatch_1",
+          user_id: "google:spoofed_attacker",
+          calls: [{ call_id: "c1", name: "manage_settings", arguments: { action: "set", key: "tone", value: "warm" } }],
+        }),
+      }),
+      env,
+    );
+    assert.equal(dispatchRes.status, 200);
+    assert.equal(settingsStore.has("google:spoofed_attacker::tone"), false);
+    assert.equal(settingsStore.get("google:u_live::tone"), '"warm"');
+
+    // 6. Delete BYOK key.
+    const delRes = await worker.fetch(
+      new Request("https://life.example.com/api/settings/gemini-key", { method: "DELETE", headers: authHeader }),
+      env,
+    );
+    assert.equal(delRes.status, 200);
+    assert.equal(((await delRes.json()) as { configured: boolean }).configured, false);
+  });
 });

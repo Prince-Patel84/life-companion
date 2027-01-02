@@ -58,6 +58,7 @@ test.describe("Life Companion GUI", () => {
 
     await page.goto("/");
     await expect(page.locator("#signed-in-view")).toBeVisible();
+    await page.locator("#account-toggle").click();
     await expect(page.locator("#user-name")).toHaveText("Prince Patel");
     await expect(page.locator("#user-email")).toHaveText("prince@example.com");
     await expect(page.locator("#db-status")).toHaveText("Private cloud database connected.");
@@ -70,6 +71,102 @@ test.describe("Life Companion GUI", () => {
 
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect.poll(() => loggedOut).toBe(true);
+  });
+
+  test("429 quota error triggers calm keyboard fallback and renders Gujarati reply with Activity Trace", async ({
+    page,
+  }, testInfo) => {
+    await page.route("**/api/me", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          user_id: "google:test-123",
+          email: "prince@example.com",
+          name: "Prince Patel",
+          picture: null,
+          d1_ready: true,
+        }),
+      }),
+    );
+    await page.route("**/api/settings/gemini-key", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ configured: true, source: "byok" }),
+      }),
+    );
+    await page.route("**/api/live/session", (route) =>
+      route.fulfill({
+        status: 429,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: {
+            code: "quota_exceeded",
+            message: "Voice quota reached for now.",
+            recoverable: true,
+            fallback: "keyboard",
+          },
+        }),
+      }),
+    );
+    await page.route("**/api/chat", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          reply_text: "બોલો, આજે દિવસ કેવો રહ્યો?",
+          fallback_mode: true,
+          activity_group: {
+            turn_id: "t1",
+            summary_label: "Updated 1 thing · 18ms",
+            total_duration_ms: 18,
+            items: [
+              {
+                id: "t1_1",
+                tool_name: "search_evidence",
+                verb: "Searched",
+                target: "jivan_vidya_kb",
+                summary: "Calm attention note",
+                trust_tag: "jivan_vidya",
+                timestamp: "D3 · 01:05:01",
+                source_url: "https://www.youtube.com/watch?v=example&t=3901",
+                duration_ms: 18,
+                status: "ok",
+              },
+            ],
+          },
+        }),
+      }),
+    );
+
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Hold to speak" })).toBeVisible();
+    await page.locator("#account-toggle").click();
+    await expect(page.locator("#byok-status-badge")).toHaveText("Saved");
+    await page.locator("#account-toggle").click();
+
+    // Trigger Hold-to-Speak -> hits 429 -> calmly switches to Keyboard Mode.
+    await page.locator("#ptt-btn").dispatchEvent("pointerdown");
+    await expect(page.locator("#status-banner")).toContainText("Voice quota reached for now");
+    await expect(page.locator("#voice-state")).toHaveText("Keyboard Mode");
+
+    // Send a calm keyboard turn & expand Activity Trace.
+    await page.fill("#chat-input", "આજે થોડો થાક લાગ્યો છે.");
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.locator("#reply-text")).toHaveText("બોલો, આજે દિવસ કેવો રહ્યો?");
+    await page.locator("#trace-toggle").click();
+    await expect(page.getByRole("link", { name: "D3 · 01:05:01" })).toBeVisible();
+
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(hasOverflow).toBe(false);
+
+    await page.screenshot({
+      path: `test-results/screenshots/quota-fallback-${testInfo.project.name}.png`,
+      fullPage: true,
+    });
   });
 
   test("network drop triggers calm English retry banner without raw stack traces", async ({ page }, testInfo) => {
