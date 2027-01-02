@@ -505,3 +505,152 @@ def test_export_user_data_propagates_db_error() -> None:
 
     with pytest.raises(sqlite3.OperationalError, match="D1 read failure"):
         export_user_data_json(mock_conn, "google:u1")
+
+
+@pytest.mark.parametrize(
+    "step1,step2",
+    [("yes", True), (True, "yes"), (1, 1), ("true", "true"), (None, True)],
+)
+def test_wipe_user_data_rejects_truthy_non_booleans(step1: object, step2: object) -> None:
+    from src.db.user_data import wipe_user_data
+
+    conn = _new_db()
+    try:
+        _seed_user(conn, "google:u1", "a")
+        with pytest.raises(ValueError):
+            wipe_user_data(conn, "google:u1", confirm_step1=step1, confirm_step2=step2)  # type: ignore[arg-type]
+        assert conn.execute("SELECT COUNT(*) FROM goals WHERE user_id = 'google:u1'").fetchone()[0] == 1
+    finally:
+        conn.close()
+
+
+def test_wipe_user_data_real_sqlite_rollback_keeps_all_tables_intact() -> None:
+    from src.db.user_data import wipe_user_data
+
+    class FailingConn:
+        def __init__(self, inner: sqlite3.Connection) -> None:
+            self._inner = inner
+            self._delete_calls = 0
+
+        def execute(self, sql: str, params: tuple = ()) -> sqlite3.Cursor:
+            if sql.lstrip().upper().startswith("DELETE"):
+                self._delete_calls += 1
+                if self._delete_calls == 3:
+                    raise sqlite3.OperationalError("simulated mid-wipe failure")
+            return self._inner.execute(sql, params)
+
+        def commit(self) -> None:
+            self._inner.commit()
+
+        def rollback(self) -> None:
+            self._inner.rollback()
+
+    raw_conn = _new_db()
+    try:
+        _seed_user(raw_conn, "google:u1", "a")
+        _seed_user(raw_conn, "google:u2", "b")
+
+        wrapped = FailingConn(raw_conn)
+        with pytest.raises(sqlite3.OperationalError, match="simulated mid-wipe failure"):
+            wipe_user_data(wrapped, "google:u1", confirm_step1=True, confirm_step2=True)
+
+        # ALL 12 tables for BOTH users must remain 100% intact after rollback.
+        for table in EXPECTED_TABLES:
+            assert raw_conn.execute(f"SELECT COUNT(*) FROM {table} WHERE user_id = 'google:u1'").fetchone()[0] == 1
+            assert raw_conn.execute(f"SELECT COUNT(*) FROM {table} WHERE user_id = 'google:u2'").fetchone()[0] == 1
+    finally:
+        raw_conn.close()
+
+
+def test_write_user_export_file_propagates_oserror_no_partial_file(tmp_path: Path) -> None:
+    from src.db.user_data import write_user_export_file
+
+    conn = _new_db()
+    try:
+        _seed_user(conn, "google:u1", "a")
+        dest = tmp_path / "export-fail.json"
+        with pytest.MonkeyPatch.context() as mp:
+            def fail_write_text(self: Path, *args: object, **kwargs: object) -> int:
+                raise OSError("disk full")
+
+            mp.setattr(Path, "write_text", fail_write_text)
+            with pytest.raises(OSError, match="disk full"):
+                write_user_export_file(conn, "google:u1", dest)
+
+        assert not dest.exists()
+    finally:
+        conn.close()
+
+
+def test_wipe_user_data_handles_none_rowcount() -> None:
+    from src.db.user_data import wipe_user_data
+
+    mock_conn = MagicMock()
+    mock_conn.execute.return_value = MagicMock(rowcount=None)
+
+    deleted = wipe_user_data(mock_conn, "google:u1", confirm_step1=True, confirm_step2=True)
+    assert all(deleted[t] == 0 for t in EXPECTED_TABLES)
+    mock_conn.commit.assert_called_once()
+
+
+def test_serialize_cell_blob_edge_cases() -> None:
+    from src.db.user_data import _serialize_cell
+
+    assert _serialize_cell(None) is None
+    assert _serialize_cell(b"") == {"__type__": "base64", "data": ""}
+    assert _serialize_cell(bytearray(b"abc")) == {
+        "__type__": "base64",
+        "data": base64.b64encode(b"abc").decode("ascii"),
+    }
+    assert _serialize_cell(memoryview(b"xyz")) == {
+        "__type__": "base64",
+        "data": base64.b64encode(b"xyz").decode("ascii"),
+    }
+
+
+def test_multi_row_export_and_wipe_isolation() -> None:
+    from src.db.user_data import export_user_data_json, wipe_user_data
+
+    conn = _new_db()
+    try:
+        _seed_user(conn, "google:u1", "a1")
+        _seed_user(conn, "google:u2", "b1")
+        ts = "2027-01-02T07:00:00Z"
+        # Add a second row for each user on key tables (with distinct names/keys/IDs).
+        conn.execute(
+            """INSERT INTO goals (id, user_id, pillar, kind, title, status, created_at, updated_at)
+               VALUES ('goal-a2', 'google:u1', 'health', 'habit', 'Walk a2', 'active', ?, ?)""",
+            (ts, ts),
+        )
+        conn.execute(
+            """INSERT INTO goals (id, user_id, pillar, kind, title, status, created_at, updated_at)
+               VALUES ('goal-b2', 'google:u2', 'health', 'habit', 'Walk b2', 'active', ?, ?)""",
+            (ts, ts),
+        )
+        conn.execute(
+            """INSERT INTO dynamic_rows (id, user_id, table_id, row_json, trust_tag, created_at, updated_at)
+               VALUES ('dr-a2', 'google:u1', 'dt-a1', '{"item":"dal"}', 'test_guess', ?, ?)""",
+            (ts, ts),
+        )
+        conn.execute(
+            """INSERT INTO dynamic_rows (id, user_id, table_id, row_json, trust_tag, created_at, updated_at)
+               VALUES ('dr-b2', 'google:u2', 'dt-b1', '{"item":"roti"}', 'test_guess', ?, ?)""",
+            (ts, ts),
+        )
+        conn.commit()
+
+        exp_u1 = export_user_data_json(conn, "google:u1")
+        assert exp_u1["row_counts"]["goals"] == 2
+        assert exp_u1["row_counts"]["dynamic_rows"] == 2
+        assert all(r["user_id"] == "google:u1" for r in exp_u1["tables"]["goals"])
+        assert all(r["user_id"] == "google:u1" for r in exp_u1["tables"]["dynamic_rows"])
+
+        deleted = wipe_user_data(conn, "google:u1", confirm_step1=True, confirm_step2=True)
+        assert deleted["goals"] == 2
+        assert deleted["dynamic_rows"] == 2
+        assert conn.execute("SELECT COUNT(*) FROM goals WHERE user_id = 'google:u1'").fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM dynamic_rows WHERE user_id = 'google:u1'").fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM goals WHERE user_id = 'google:u2'").fetchone()[0] == 2
+        assert conn.execute("SELECT COUNT(*) FROM dynamic_rows WHERE user_id = 'google:u2'").fetchone()[0] == 2
+    finally:
+        conn.close()

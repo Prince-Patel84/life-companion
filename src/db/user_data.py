@@ -116,7 +116,7 @@ def wipe_user_data(
 ) -> dict[str, int]:
     """Atomically delete all rows for `user_id` across all 12 tables (2-step confirmed)."""
     uid = validate_user_id(user_id)
-    if not (confirm_step1 and confirm_step2):
+    if confirm_step1 is not True or confirm_step2 is not True:
         raise ValueError(
             "Full user data wipe requires explicit 2-step confirmation "
             "(confirm_step1=True and confirm_step2=True)."
