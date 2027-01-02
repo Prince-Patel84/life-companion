@@ -136,9 +136,11 @@ export default {
                     message: CALM_QUOTA_FALLBACK_MESSAGE_EN,
                     recoverable: true,
                     fallback: err.fallback,
+                    retry_after_sec: err.retryAfterSec,
                   },
                 },
                 429,
+                { "Retry-After": String(err.retryAfterSec) },
               );
             }
             if (err instanceof GeminiUpstreamError) {
@@ -192,9 +194,11 @@ export default {
                     message: CALM_QUOTA_FALLBACK_MESSAGE_EN,
                     recoverable: true,
                     fallback: err.fallback,
+                    retry_after_sec: err.retryAfterSec,
                   },
                 },
                 429,
+                { "Retry-After": String(err.retryAfterSec) },
               );
             }
             if (err instanceof GeminiUpstreamError) {

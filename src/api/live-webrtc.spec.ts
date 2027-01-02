@@ -382,7 +382,7 @@ test.describe("Gemini Live WebRTC & Edge-Case Matrix (Automated)", () => {
     await page.goto("/");
     await page.fill("#chat-input", "hi");
     await page.getByRole("button", { name: "Send" }).click();
-    await expect(page.locator("#voice-state")).toHaveText("Keyboard Mode");
+    await expect(page.locator("#voice-state")).toContainText("Cooldown ·");
     const bannerText = await page.locator("#status-banner").textContent();
     expect(bannerText).toContain("Voice quota reached");
     expect(bannerText).not.toContain("raw internal quota details");

@@ -115,6 +115,7 @@ test("video proof: file + photo upload, live voice user & model thread bubbles, 
 
   // 3. Hold-to-Speak live voice -> stream BOTH user + model bubbles into #thread!
   await page.locator("#ptt-btn").dispatchEvent("pointerdown");
+  await expect(page.locator("#voice-state")).toHaveText("Listening");
   await page.evaluate(() => {
     const ch = (window as unknown as { __lcProof: { localChannel: { onmessage: (e: { data: unknown }) => void } } })
       .__lcProof.localChannel;

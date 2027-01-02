@@ -62,6 +62,8 @@ const byokDeleteBtn = document.getElementById("byok-delete-btn");
 
 let liveClient = null;
 let fallbackMode = false;
+let cooldownTimer = null;
+let cooldownRemaining = 0;
 const history = [];
 const transcriptSources = new Map();
 const transcriptBubbles = new Map();
@@ -287,11 +289,49 @@ function renderActivityGroup(group) {
   tracePanel.classList.remove("hidden");
 }
 
-function activateKeyboardFallback(message = CALM_QUOTA_MSG) {
+function clearQuotaCooldown() {
+  if (cooldownTimer !== null) {
+    clearInterval(cooldownTimer);
+    cooldownTimer = null;
+  }
+  cooldownRemaining = 0;
+}
+
+function startQuotaCooldown(seconds = 60) {
+  clearQuotaCooldown();
+  const parsed = Number(seconds);
+  cooldownRemaining = Number.isFinite(parsed) && parsed > 0 ? Math.min(300, Math.round(parsed)) : 60;
+  setVoiceState(`Cooldown · ${cooldownRemaining}s`);
+  cooldownTimer = setInterval(() => {
+    cooldownRemaining -= 1;
+    if (cooldownRemaining <= 0) {
+      clearQuotaCooldown();
+      fallbackMode = false;
+      setVoiceState("Ready");
+      if (banner.textContent === CALM_QUOTA_MSG) hideBanner();
+      return;
+    }
+    setVoiceState(`Cooldown · ${cooldownRemaining}s`);
+  }, 1000);
+}
+
+function activateKeyboardFallback(message = CALM_QUOTA_MSG, retryAfterSec = null) {
   fallbackMode = true;
-  setVoiceState("Keyboard Mode");
+  if (retryAfterSec !== null) {
+    startQuotaCooldown(retryAfterSec);
+  } else {
+    setVoiceState("Keyboard Mode");
+  }
   showBanner(message);
   chatInput?.focus();
+}
+
+async function readRetryAfterSec(res) {
+  const headerVal = Number(res.headers?.get?.("Retry-After"));
+  if (Number.isFinite(headerVal) && headerVal > 0) return headerVal;
+  const body = await res.clone().json().catch(() => null);
+  const bodyVal = Number(body?.error?.retry_after_sec);
+  return Number.isFinite(bodyVal) && bodyVal > 0 ? bodyVal : 60;
 }
 
 async function fetchWithCalmRetry(url, init = {}, maxRetries = 3) {
@@ -337,7 +377,8 @@ async function ensureLiveSession() {
   if (!res) return null;
 
   if (res.status === 429) {
-    activateKeyboardFallback(CALM_QUOTA_MSG);
+    const retrySec = await readRetryAfterSec(res);
+    activateKeyboardFallback(CALM_QUOTA_MSG, retrySec);
     return null;
   }
 
@@ -563,7 +604,8 @@ chatForm.addEventListener("submit", async (e) => {
 
   if (!res) return;
   if (res.status === 429) {
-    activateKeyboardFallback(CALM_QUOTA_MSG);
+    const retrySec = await readRetryAfterSec(res);
+    activateKeyboardFallback(CALM_QUOTA_MSG, retrySec);
     return;
   }
   if (!res.ok) {

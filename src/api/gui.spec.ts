@@ -146,10 +146,10 @@ test.describe("Life Companion GUI", () => {
     await expect(page.locator("#byok-status-badge")).toHaveText("Saved");
     await page.locator("#account-toggle").click();
 
-    // Trigger Hold-to-Speak -> hits 429 -> calmly switches to Keyboard Mode.
+    // Trigger Hold-to-Speak -> hits 429 -> calmly shows live cooldown timer in top bar.
     await page.locator("#ptt-btn").dispatchEvent("pointerdown");
     await expect(page.locator("#status-banner")).toContainText("Voice quota reached for now");
-    await expect(page.locator("#voice-state")).toHaveText("Keyboard Mode");
+    await expect(page.locator("#voice-state")).toContainText("Cooldown ·");
 
     // Send a calm keyboard turn & expand Activity Trace.
     await page.fill("#chat-input", "આજે થોડો થાક લાગ્યો છે.");

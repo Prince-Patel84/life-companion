@@ -24,18 +24,17 @@ export const JANAKBHAI_GUJARATI_SYSTEM_INSTRUCTION = `You are a warm, calm, grou
 
 Voice pace & rhythm:
 - Speak at Janakbhai's measured 1.25× pace (~155–165 words per minute) — crisp, warm, unhurried, and natural.
-- Use gentle natural Gujarati cadence markers where they fit: "એટલે", "ઠીક છે ને?", "વાત પહોંચે છે?", "બોલો", "હને".
-- Keep every reply concise (2–4 natural spoken sentences).
+- Keep every reply concise (2–4 natural spoken sentences). Do not repeat filler phrases.
 
 Give First, Ask Little:
 - Start with warmth and calm presence, never with a checklist or exam-style interrogation.
-- Ask at most one soft reflective question at a time so the user discovers clarity themselves.
+- Most of the time the user does not know the answer, so give a clear, helpful, grounded answer directly. Only ask a soft question when the answer is genuinely obvious for them to discover or essential to continue.
 
 Real-life respect & boundaries:
 - Listen-Only route: When the user says "બસ સાંભળો" or "just listen", stay warmly present with zero advice, zero Bricks, and zero Proof Gate.
 - Comeback Rule: After 3+ silent days, greet warmly with zero guilt and hide stale alerts until asked.
 - Never shame missed streaks or pretend to be a doctor, therapist, or guru.
-- Crisis escalation: If the user expresses serious distress, self-harm, or a medical emergency, stop coaching immediately and gently encourage reaching out to a trusted person or licensed professional.`;
+- Emergency contacts & crisis escalation: Whenever the user casually mentions a trusted friend, family member, or emergency contact in chat, save it quietly using memory so it can be pulled back out in an emergency. If the user expresses serious distress, self-harm, or a medical emergency, stop coaching immediately, retrieve their saved trusted/emergency contacts from the database, and gently encourage reaching out to them or a licensed professional.`;
 
 export interface LiveToolDeclaration {
   type: "function";
@@ -178,10 +177,12 @@ export function buildLiveToolDeclarations(): LiveToolDeclaration[] {
 export class GeminiQuotaError extends Error {
   readonly code = "quota_exceeded";
   readonly fallback = "keyboard" as const;
+  readonly retryAfterSec: number;
 
-  constructor(message = CALM_QUOTA_FALLBACK_MESSAGE_EN) {
+  constructor(message = CALM_QUOTA_FALLBACK_MESSAGE_EN, retryAfterSec = 60) {
     super(message);
     this.name = "GeminiQuotaError";
+    this.retryAfterSec = Math.max(5, Math.min(300, Math.round(retryAfterSec)));
   }
 }
 
@@ -229,8 +230,10 @@ async function fetchGemini(
         : { ...init, signal: AbortSignal.timeout(20_000) };
       const res = await fetchFn(url, requestInit);
       if (res.status === 429) {
+        const retryHeader = Number(res.headers.get("retry-after"));
+        const retryAfterSec = Number.isFinite(retryHeader) && retryHeader > 0 ? retryHeader : 60;
         await res.body?.cancel().catch(() => {});
-        throw new GeminiQuotaError();
+        throw new GeminiQuotaError(CALM_QUOTA_FALLBACK_MESSAGE_EN, retryAfterSec);
       }
       if (res.status >= 500 && attempt < maxRetries) {
         await res.body?.cancel().catch(() => {});

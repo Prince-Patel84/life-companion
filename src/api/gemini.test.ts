@@ -16,13 +16,14 @@ import {
 const noopSleep = async () => {};
 
 describe("gemini.ts — persona, tool declarations & quota detection", () => {
-  it("defines calm 1.25x Gujarati persona with Listen-Only, Comeback Rule, and Crisis boundary", () => {
+  it("defines calm 1.25x Gujarati persona without filler spam, answer-first guidance, and emergency contact memory", () => {
     const text = JANAKBHAI_GUJARATI_SYSTEM_INSTRUCTION;
     assert.ok(text.includes("1.25"));
-    assert.ok(text.includes("એટલે"));
-    assert.ok(text.includes("ઠીક છે ને?"));
-    assert.ok(text.includes("વાત પહોંચે છે?"));
+    assert.equal(text.includes("ઠીક છે ને?"), false);
+    assert.equal(text.includes("વાત પહોંચે છે?"), false);
     assert.ok(text.includes("બસ સાંભળો"));
+    assert.ok(text.toLowerCase().includes("does not know the answer"));
+    assert.ok(text.toLowerCase().includes("emergency contact"));
     assert.ok(text.toLowerCase().includes("crisis"));
     assert.ok(text.toLowerCase().includes("give first"));
   });
