@@ -57,6 +57,7 @@ export async function connectLiveWebRTC({
   onEvent,
   onStatus,
   onDisconnect,
+  onLevel,
 }) {
   const mediaStream = await navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
@@ -128,9 +129,50 @@ export async function connectLiveWebRTC({
 
   onStatus?.("ready");
 
+  // Optional lightweight mic-level meter so the Live Orb reacts to real voice volume.
+  let audioCtx = null;
+  let rafId = null;
+  let meterActive = false;
+  if (typeof onLevel === "function" && (window.AudioContext || window.webkitAudioContext)) {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new Ctx();
+      const source = audioCtx.createMediaStreamSource(mediaStream);
+      const analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+      const bins = new Uint8Array(analyser.frequencyBinCount);
+      const tick = () => {
+        if (!meterActive) return;
+        analyser.getByteFrequencyData(bins);
+        let sum = 0;
+        for (let i = 0; i < bins.length; i++) sum += bins[i];
+        onLevel(Math.min(1, sum / (bins.length * 140)));
+        rafId = requestAnimationFrame(tick);
+      };
+      // Exposed via setSpeaking below.
+      mediaStream._lcStartMeter = () => {
+        if (meterActive) return;
+        meterActive = true;
+        audioCtx?.resume?.().catch(() => {});
+        tick();
+      };
+      mediaStream._lcStopMeter = () => {
+        meterActive = false;
+        if (rafId !== null) cancelAnimationFrame(rafId);
+        onLevel(0);
+      };
+    } catch {
+      audioCtx = null;
+    }
+  }
+
   return {
     setSpeaking(active) {
-      for (const track of audioTracks) track.enabled = Boolean(active);
+      const enabled = Boolean(active);
+      for (const track of audioTracks) track.enabled = enabled;
+      if (enabled) mediaStream._lcStartMeter?.();
+      else mediaStream._lcStopMeter?.();
     },
     sendEvent(payload) {
       if (activeChannel && activeChannel.readyState === "open") {
@@ -140,6 +182,8 @@ export async function connectLiveWebRTC({
       return false;
     },
     close() {
+      mediaStream._lcStopMeter?.();
+      audioCtx?.close?.().catch(() => {});
       mediaStream.getTracks().forEach((t) => t.stop());
       pc.close();
     },

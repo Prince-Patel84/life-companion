@@ -595,7 +595,7 @@ body {
 
 .live-orb.active {
   animation: none;
-  transform: scale(1.08);
+  transform: scale(var(--lc-orb-scale, 1.08));
   box-shadow: 0 0 0 22px var(--lc-primary-soft), 0 28px 65px rgba(234, 88, 12, 0.38);
 }
 

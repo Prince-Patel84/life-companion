@@ -237,6 +237,12 @@ async function ensureLiveSession() {
           showBanner("Voice connection ended calmly. Hold the mic to reconnect.");
         }
       },
+      onLevel: (level) => {
+        if (liveOrbBtn) {
+          const scale = 1 + level * 0.22;
+          liveOrbBtn.style.setProperty("--lc-orb-scale", scale.toFixed(3));
+        }
+      },
     });
     return liveClient;
   } catch (err) {
@@ -254,11 +260,16 @@ async function handleLiveEvent(evt) {
   if (evt.event_type === "output.transcript.start" && evt.transcript_id && evt.source) {
     transcriptSources.set(evt.transcript_id, evt.source);
     if (evt.source === "model") {
+      setVoiceState("Speaking");
       if (activeModelTranscriptId && activeModelTranscriptId !== evt.transcript_id && replyText.textContent) {
         replyText.textContent = `${replyText.textContent.trim()} `;
       }
       activeModelTranscriptId = evt.transcript_id;
     }
+    return;
+  }
+  if (evt.event_type === "interaction.status_update" && evt.status === "idle" && !fallbackMode) {
+    setVoiceState("Ready");
     return;
   }
   if (evt.event_type === "output.transcript.delta" && evt.text) {
@@ -475,6 +486,21 @@ for (const chip of document.querySelectorAll(".prompt-chip")) {
     }
   });
 }
+
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (liveOverlay && !liveOverlay.classList.contains("hidden")) {
+    stopHoldToSpeak();
+    liveOverlay.classList.add("hidden");
+    pttBtn?.focus();
+    return;
+  }
+  if (accountPopover && !accountPopover.classList.contains("hidden")) {
+    accountPopover.classList.add("hidden");
+    accountToggle?.setAttribute("aria-expanded", "false");
+    accountToggle?.focus();
+  }
+});
 
 logoutBtn.addEventListener("click", async () => {
   liveClient?.close();

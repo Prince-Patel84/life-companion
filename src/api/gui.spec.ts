@@ -203,6 +203,21 @@ test.describe("Life Companion GUI", () => {
 
     await page.getByRole("button", { name: "Back to Chat" }).click();
     await expect(page.locator("#live-overlay")).toBeHidden();
+
+    // Starter prompt chip fills & focuses the composer cleanly.
+    await page.getByRole("button", { name: "Just listen" }).click();
+    await expect(page.locator("#chat-input")).toHaveValue("Just listen for a moment");
+
+    // Escape key closes both Live overlay and Account popover smoothly.
+    await page.getByRole("button", { name: "Open Live voice mode" }).click();
+    await expect(page.locator("#live-overlay")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#live-overlay")).toBeHidden();
+
+    await page.locator("#account-toggle").click();
+    await expect(page.locator("#account-popover")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#account-popover")).toBeHidden();
   });
 
   test("network drop triggers calm English retry banner without raw stack traces", async ({ page }, testInfo) => {
