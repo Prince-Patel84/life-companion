@@ -621,7 +621,9 @@ chatForm.addEventListener("submit", async (e) => {
   appendUserMessage(message, attached);
   showReply(data.reply_text);
   if (data.activity_group) renderActivityGroup(data.activity_group);
-  setVoiceState(fallbackMode ? "Keyboard Mode" : "Ready");
+  if (cooldownRemaining <= 0) {
+    setVoiceState(fallbackMode ? "Keyboard Mode" : "Ready");
+  }
 });
 
 dictateBtn.addEventListener("click", () => {
