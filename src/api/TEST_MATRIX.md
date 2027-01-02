@@ -58,15 +58,15 @@
 - [x] Retry helper handles `429`/`503`, ignores `body.cancel()` errors, and returns final `503` after exhausting retries (`retry.test.ts`)
 
 ### Verified Live on Local `cf dev` Server (`http://localhost:5173`)
+- [x] **Real Google OAuth Consent Flow (Live!):** Verified by Prince (`princegithub84@gmail.com`) against real Google Cloud OAuth 2.0 (`openid email profile`, `calendar.events`, `drive.file`) — caught & fixed `bindings.secret()` requirement in `cloudflare.config.ts`.
+- [x] **Real Browser Logged-In View (`src/ui/app.js`):** Real Google login redirects back to `/` and signs in cleanly.
 - [x] **Real Browser GUI Check — Desktop (`1280×800`):** `/` (`200`), `styles.css` (`200`), `app.js` (`200`), `manifest.webmanifest` (`200`), zero console errors, zero clipped/overlapping elements.
 - [x] **Real Browser GUI Check — Mobile (`390×844`):** `350.4px` card, `20px` horizontal padding, zero horizontal scrollbar, `48px` tap target.
 - [x] **Real Browser 3× Retry Banner (`src/ui/app.js`):** Observed 4 total `GET /api/me -> 503` attempts with calm Gujarati banner (*"એક પળ, નેટવર્ક ફરી જોડાઈ રહ્યું છે..."*) settling to gentle fallback message.
-- [x] **"Continue with Google" Click (`/auth/login`):** Returned calm `503 oauth_not_configured` JSON with zero stack traces.
-- [x] **`GET /api/health` on Local Worker:** Returned `200 OK`, `d1_bound: true`, `oauth_configured: false`, and all 5 requested scopes.
+- [x] **"Continue with Google" Click (`/auth/login`):** Returned calm `503 oauth_not_configured` when unconfigured, and `HTTP 302` to `accounts.google.com` once declared via `bindings.secret()`.
+- [x] **`GET /api/health` on Local Worker:** Returned `200 OK`, `d1_bound: true`, `oauth_configured: true` (after declaring secrets), and all 5 requested scopes.
 
-### Not Yet Tested (Needs Real Google OAuth Credentials / Deploy)
-- [ ] **Real Browser Logged-In View (`src/ui/app.js`):** Profile card & Sign Out click after real Google login.
-- [ ] **Real Google OAuth Consent Flow:** Actual browser click → Google login screen → real token exchange (needs Google Cloud OAuth Client ID & Secret).
+### Not Yet Tested (Needs Production Deploy)
 - [ ] **Real Cloudflare D1 & Deployed HTTPS Worker:** Deployed `cf deploy` smoke test against remote `life-companion-db` (`20459991-fb7e-4eba-ba2a-d6b28ed15a08`).
 
 ---
@@ -81,5 +81,5 @@
 - [x] **Contract Testing (Python shared schemas):** `pytest` (`4/4` on `src/contracts/*` & `src/db/schema.sql`).
 - [x] **Automated Playwright GUI Suite (`npm run test:gui`, `src/ui/gui.spec.ts`):** **6 / 6 passing** (`7.3 s`) — desktop (`1280×800`) + mobile (`390×844`) across **logged-out** (zero console errors, no overflow), **logged-in** (profile card, D1 status, Sign Out click), and **503/offline retry banner** (calm Gujarati text + 4 total attempts), saving 6 screenshots to `test-results/screenshots/`.
 - [x] **Frontend GUI Testing (Real Browser + Playwright):** Desktop + mobile visual check, assets, console errors, offline/503 retry banner, login button click, mocked logged-in profile + Sign Out.
-- [ ] **Live Environment Smoke / Acceptance Testing (Google OAuth + Remote D1):** Pending — requires Google OAuth Client ID/Secret + `cf deploy`.
+- [x] **Live Environment Smoke / Acceptance Testing (Local Google OAuth):** Real Google sign-in verified live on `http://localhost:5173`; remote `cf deploy` + remote D1 smoke test pending.
 - [ ] **Load / Performance Testing:** Not needed yet for 2-user private v1 MVP (add before public launch).
