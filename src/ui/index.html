@@ -138,10 +138,9 @@
           </article>
         </div>
 
-        <!-- Gemini-style floating bottom composer dock -->
+        <!-- Gemini-style 2-row floating composer card -->
         <div class="dock">
-          <div id="attachment-strip" class="attachment-strip hidden" aria-live="polite"></div>
-          <form id="chat-form" class="composer">
+          <form id="chat-form" class="composer-card">
             <input
               id="file-input"
               class="hidden"
@@ -150,53 +149,84 @@
               multiple
               aria-label="Upload files or photos"
             />
-            <button id="attach-btn" class="composer-icon-btn" type="button" aria-label="Attach file or photo" title="Attach file or photo">
-              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-              </svg>
-            </button>
+            <div id="attachment-strip" class="attachment-strip hidden" aria-live="polite"></div>
+
             <input
               id="chat-input"
               class="composer-input"
               type="text"
-              placeholder="Message..."
+              placeholder="Ask or talk in Gujarati..."
               autocomplete="off"
             />
-            <button id="dictate-btn" class="composer-icon-btn" type="button" aria-label="Dictate" title="Voice dictation (gu-IN)">
-              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 20h9" />
-                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-              </svg>
-            </button>
-            <button
-              id="ptt-btn"
-              class="ptt-orb"
-              type="button"
-              aria-pressed="false"
-              aria-label="Hold to speak"
-              title="Hold to speak in Gujarati"
-            >
-              <svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="9" y="3" width="6" height="11" rx="3" />
-                <path d="M5 11a7 7 0 0 0 14 0" />
-                <line x1="12" y1="18" x2="12" y2="21" />
-                <line x1="9" y1="21" x2="15" y2="21" />
-              </svg>
-            </button>
-            <button id="live-open-btn" class="composer-live-btn" type="button" aria-label="Open Live voice mode" title="Open Live voice mode">
-              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-                <line x1="6" y1="10" x2="6" y2="14" />
-                <line x1="10" y1="6" x2="10" y2="18" />
-                <line x1="14" y1="9" x2="14" y2="15" />
-                <line x1="18" y1="11" x2="18" y2="13" />
-              </svg>
-              <span>Live</span>
-            </button>
-            <button id="chat-send-btn" class="composer-send-btn" type="submit">
-              Send
-            </button>
+
+            <div class="composer-toolbar">
+              <div class="toolbar-left">
+                <button
+                  id="attach-btn"
+                  class="tool-circle-btn"
+                  type="button"
+                  aria-label="Attach file or photo"
+                  title="Attach file or photo"
+                >
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
+                </button>
+                <button
+                  id="dictate-btn"
+                  class="tool-circle-btn"
+                  type="button"
+                  aria-label="Dictate"
+                  title="Voice dictation (gu-IN)"
+                >
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="toolbar-right">
+                <button
+                  id="ptt-btn"
+                  class="tool-circle-btn ptt-orb"
+                  type="button"
+                  aria-pressed="false"
+                  aria-label="Hold to speak"
+                  title="Hold to speak in Gujarati"
+                >
+                  <svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="9" y="3" width="6" height="11" rx="3" />
+                    <path d="M5 11a7 7 0 0 0 14 0" />
+                    <line x1="12" y1="18" x2="12" y2="21" />
+                    <line x1="9" y1="21" x2="15" y2="21" />
+                  </svg>
+                </button>
+                <button
+                  id="live-open-btn"
+                  class="action-orb live-launch"
+                  type="button"
+                  aria-label="Open Live voice mode"
+                  title="Open Live voice mode"
+                >
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <line x1="6" y1="10" x2="6" y2="14" />
+                    <line x1="10" y1="6" x2="10" y2="18" />
+                    <line x1="14" y1="9" x2="14" y2="15" />
+                    <line x1="18" y1="11" x2="18" y2="13" />
+                  </svg>
+                </button>
+                <button id="chat-send-btn" class="action-orb send-orb" type="submit" aria-label="Send" title="Send">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="12" y1="19" x2="12" y2="5" />
+                    <polyline points="5 12 12 5 19 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
           </form>
-          <p class="dock-hint">Hold the mic button to speak in Gujarati · Release to listen</p>
+          <p class="dock-hint">Hold mic to speak in Gujarati · Tap waveform for Live mode</p>
           <audio id="live-audio" autoplay playsinline class="hidden"></audio>
         </div>
       </main>
@@ -224,7 +254,20 @@
 
       <div class="live-overlay-bottom">
         <p class="dock-hint">Press and hold the orb · Release to listen calmly</p>
-        <button id="live-close-btn" class="btn secondary live-close-btn" type="button">Back to Chat</button>
+        <div class="live-action-bar">
+          <button id="live-attach-btn" class="live-ctrl-btn" type="button" aria-label="Share file or photo" title="Share file or photo">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+          </button>
+          <button id="live-close-btn" class="live-ctrl-btn end" type="button" aria-label="Back to Chat" title="Back to Chat">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
       </div>
     </section>
 

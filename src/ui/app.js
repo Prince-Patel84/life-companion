@@ -28,7 +28,9 @@ const liveOverlayState = document.getElementById("live-overlay-state");
 const liveOrbBtn = document.getElementById("live-orb-btn");
 const liveCaption = document.getElementById("live-caption");
 const liveCloseBtn = document.getElementById("live-close-btn");
+const liveAttachBtn = document.getElementById("live-attach-btn");
 const micLiveDot = document.getElementById("mic-live-dot");
+const canvasScroll = document.querySelector(".canvas-scroll");
 
 function triggerHaptic(pattern = 15) {
   try {
@@ -141,6 +143,10 @@ function renderAttachments() {
   });
 }
 
+function scrollThreadToBottom() {
+  if (canvasScroll) canvasScroll.scrollTop = canvasScroll.scrollHeight;
+}
+
 function appendUserMessage(text, attachments = []) {
   if (!threadEl || !emptyState) return null;
   emptyState.classList.add("hidden");
@@ -170,6 +176,7 @@ function appendUserMessage(text, attachments = []) {
   bubble.className = "msg-user";
   bubble.textContent = text;
   threadEl.appendChild(bubble);
+  scrollThreadToBottom();
   return bubble;
 }
 
@@ -189,6 +196,7 @@ function appendLiveModelBubble() {
   row.appendChild(avatar);
   row.appendChild(p);
   threadEl.appendChild(row);
+  scrollThreadToBottom();
   return p;
 }
 
@@ -284,7 +292,7 @@ async function fetchWithCalmRetry(url, init = {}, maxRetries = 3) {
         await new Promise((r) => setTimeout(r, 300 * 2 ** attempt));
         continue;
       }
-      if (res.status !== 429) hideBanner();
+      if (res.status !== 429 && banner.textContent === CALM_RETRY_MSG) hideBanner();
       return res;
     } catch {
       if (attempt === maxRetries) {
@@ -488,6 +496,10 @@ liveCloseBtn?.addEventListener("click", () => {
   stopHoldToSpeak();
   liveOverlay?.classList.add("hidden");
   pttBtn?.focus();
+});
+
+liveAttachBtn?.addEventListener("click", () => {
+  fileInput?.click();
 });
 
 traceToggle.addEventListener("click", () => {
