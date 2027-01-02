@@ -84,22 +84,32 @@ function toFunctionDeclarations() {
 }
 
 async function callModel(apiKey, contents, systemText, tools) {
-  const res = await fetch(`${GEMINI_API_BASE}/models/${GEMINI_TEXT_MODEL}:generateContent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-    signal: AbortSignal.timeout(25_000),
-    body: JSON.stringify({
-      system_instruction: { parts: [{ text: systemText }] },
-      contents,
-      tools: [{ function_declarations: tools }],
-      generationConfig: { temperature: 0.5, maxOutputTokens: 320 },
-    }),
-  });
-  if (!res.ok) {
-    const txt = await res.text();
-    throw new Error(`HTTP ${res.status}: ${txt.replaceAll(apiKey, "[REDACTED]").slice(0, 200)}`);
+  const waitsSec = [20, 40, 60];
+  for (let attempt = 0; attempt <= waitsSec.length; attempt++) {
+    const res = await fetch(`${GEMINI_API_BASE}/models/${GEMINI_TEXT_MODEL}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      signal: AbortSignal.timeout(25_000),
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: systemText }] },
+        contents,
+        tools: [{ function_declarations: tools }],
+        generationConfig: { temperature: 0.5, maxOutputTokens: 320 },
+      }),
+    });
+    if (res.status === 429 && attempt < waitsSec.length) {
+      const wait = waitsSec[attempt];
+      console.log(`   [RPM 429] Waiting ${wait}s for quota refill before retrying...`);
+      await res.body?.cancel().catch(() => {});
+      await new Promise((r) => setTimeout(r, wait * 1000));
+      continue;
+    }
+    if (!res.ok) {
+      const txt = await res.text();
+      throw new Error(`HTTP ${res.status}: ${txt.replaceAll(apiKey, "[REDACTED]").slice(0, 200)}`);
+    }
+    return res.json();
   }
-  return res.json();
 }
 
 async function main() {
@@ -115,7 +125,7 @@ async function main() {
   const toolCounts = {};
   const bugs = [];
 
-  console.log("=== CYCLE 1: NATURAL 20-TURN GUJARATI QA STORY (ALL 9 TOOLS) ===\n");
+  console.log("=== CYCLE 2: NATURAL 20-TURN GUJARATI QA STORY (ALL 9 TOOLS, RPM REFILL WAIT) ===\n");
 
   for (let i = 0; i < STORY_TURNS.length; i++) {
     const userMsg = STORY_TURNS[i];
