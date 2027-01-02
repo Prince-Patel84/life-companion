@@ -1,0 +1,9 @@
+{
+  "name": "Life Companion",
+  "short_name": "LifeCompanion",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fffaf5",
+  "theme_color": "#ea580c",
+  "description": "Private, voice-first AI companion for your life pillars and 10-minute steps."
+}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ea580c" />
+    <title>Life Companion</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="card">
+        <p class="eyebrow">Private · Voice-First</p>
+        <h1>Life Companion</h1>
+        <p class="subtitle">
+          One quiet place for your life pillars, 10-minute steps, and reflections.
+        </p>
+
+        <div id="status-banner" class="banner hidden" role="status" aria-live="polite"></div>
+
+        <div id="signed-out-view">
+          <a id="login-btn" class="btn primary" href="/auth/login">
+            Continue with Google
+          </a>
+          <p class="hint">
+            Connects sign-in, Google Calendar, and your private Google Drive app folder.
+          </p>
+        </div>
+
+        <div id="signed-in-view" class="hidden">
+          <div class="profile">
+            <img id="user-avatar" class="avatar hidden" alt="Profile" />
+            <div>
+              <p id="user-name" class="name"></p>
+              <p id="user-email" class="email"></p>
+            </div>
+          </div>
+          <p id="db-status" class="hint"></p>
+          <button id="logout-btn" class="btn secondary" type="button">Sign out</button>
+        </div>
+      </section>
+    </main>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

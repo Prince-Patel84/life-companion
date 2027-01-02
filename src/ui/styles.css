@@ -1,0 +1,133 @@
+@import "./theme.css";
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--lc-font-sans);
+  background: radial-gradient(circle at top, var(--lc-bg-accent) 0%, var(--lc-bg) 55%);
+  color: var(--lc-text);
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+}
+
+.shell {
+  width: 100%;
+  max-width: 26rem;
+}
+
+.card {
+  background: var(--lc-surface);
+  border: 1px solid var(--lc-border);
+  border-radius: var(--lc-radius-lg);
+  padding: 1.75rem;
+  box-shadow: var(--lc-shadow-card);
+}
+
+.eyebrow {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lc-primary-label);
+}
+
+h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.65rem;
+  color: var(--lc-text);
+}
+
+.subtitle {
+  margin: 0 0 1.25rem;
+  color: var(--lc-text-muted);
+  line-height: 1.5;
+}
+
+.banner {
+  margin-bottom: 1rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--lc-radius-md);
+  background: var(--lc-warn-bg);
+  border: 1px solid var(--lc-warn-border);
+  color: var(--lc-warn-text);
+  font-size: 0.9rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0.85rem 1rem;
+  border-radius: var(--lc-radius-md);
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.btn.primary {
+  background: var(--lc-primary);
+  color: var(--lc-primary-text);
+}
+
+.btn.primary:hover {
+  background: var(--lc-primary-hover);
+}
+
+.btn.secondary {
+  margin-top: 1rem;
+  background: var(--lc-surface-subtle);
+  border: 1px solid var(--lc-border-strong);
+  color: var(--lc-text);
+}
+
+.btn.secondary:hover {
+  background: var(--lc-primary-soft);
+}
+
+.hint {
+  margin: 0.85rem 0 0;
+  color: var(--lc-text-muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 0.75rem;
+}
+
+.avatar {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 2px solid var(--lc-primary-soft);
+}
+
+.name {
+  margin: 0;
+  font-weight: 600;
+  color: var(--lc-text);
+}
+
+.email {
+  margin: 0.15rem 0 0;
+  color: var(--lc-text-muted);
+  font-size: 0.85rem;
+}
+
+.hidden {
+  display: none !important;
+}
