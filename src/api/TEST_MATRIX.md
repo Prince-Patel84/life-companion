@@ -6,17 +6,19 @@
 > Run automated GUI tests (screenshots): `npm run test:gui`
 
 ## Latest Measured Coverage (`node --experimental-test-coverage`)
-- **Tests:** **42 / 42 passing** (10 suites, ~370 ms)
-- **Overall:** **98.04% lines** · **90.89% branches** · **96.24% functions**
-  - `src/api/gemini.ts`: **100.00% lines** · **95.65% branches** · **66.67% funcs**
+- **Tests:** **47 / 47 passing** (11 suites, ~361 ms)
+- **Overall:** **98.15% lines** · **91.03% branches** · **96.51% functions**
+  - `src/api/context.ts`: **100.00% lines** · **94.74% branches** · **100.00% funcs**
+  - `src/api/gemini.ts`: **100.00% lines** · **91.67% branches** · **66.67% funcs**
   - `src/api/tools.ts`: **100.00% lines** · **84.21% branches** · **100.00% funcs**
   - `src/api/byok.ts`: **96.74% lines** · **89.80% branches** · **100.00% funcs**
   - `src/api/auth.ts`: **99.53% lines** · **89.90% branches** · **100.00% funcs**
   - `src/api/retry.ts`: **98.06% lines** · **95.00% branches** · **100.00% funcs**
   - `src/api/index.ts`: **86.40% lines** · **86.76% branches** · **100.00% funcs**
-- **Playwright GUI + WebRTC Edge-Case Suite (`npm run test:gui`, real `cf dev`):** **24 / 24 passing** (desktop `1280×800` + mobile `390×844` across `gui.spec.ts` and `live-webrtc.spec.ts`, including full-screen Live voice orb overlay, `Escape` UX, `offline`/`online` banner, `prefers-reduced-motion`, mic privacy dot, orb `data-state`, and `viewport-fit=cover` + `interactive-widget=resizes-content`).
+- **Playwright GUI + WebRTC Edge-Case Suite (`npm run test:gui`, real `cf dev`):** **26 / 26 passing** (desktop `1280×800` + mobile `390×844` with `.webm` video proofs).
 - **Typecheck (`npm run typecheck`):** `0 errors` (`strict: true`).
-- **Build (`npm run build` / `cf build`):** **PASSED** on Node `v22.24.0` (`41.20 kB` Worker bundle, gzip `11.48 kB`).
+- **Build (`npm run build` / `cf build`):** **PASSED** on Node `v22.24.0` (`44.87 kB` Worker bundle, gzip `12.77 kB`).
+- **Live Multi-Turn Context Recall (`src/api/live-multiturn-verify.mjs`):** **PASSED LIVE** — across 12 prior turns forcing compaction past the 8-turn window, live `gemini-3.5-flash-lite` recalled **name (`આરવ`), day (`શુક્રવાર`), and task (`લેબ ચાર`)** from Turn 1 cleanly.
 - **Live Full Verification (`node src/api/live-full-verify.mjs`):** **PASSED LIVE (37s)** — real `gemini-live-1` WebRTC (`HTTP 200`, `dataChannelOpened=true`, `remoteAudioTrackReceived=true`), real **`search_evidence` `function_call` → `function_result` round-trip**, real **206-char live Gujarati transcript**, real `gemini-3.5-flash-lite` Gujarati fallback reply, and real Gujarati TTS voice synthesis (`125,328` audio bytes ready for automated voice-in testing).
 - **Real Spoken Voice-In → Voice-Out (`node src/api/live-audio-roundtrip.mjs`):** **PASSED LIVE (28s)** — synthesized real Gujarati speech via TTS (`177,166 B` 24kHz → `118,110 B` 16kHz PCM), streamed into live `gemini-live-1`, verified exact `inputTranscription` (*"નમસ્તે, આજે મારું મન થોડું થાકેલું છે."*), real Gujarati `outputTranscription` (*"નમસ્તે, ક્યારેક આવું અનુભવવું સ્વાભાવિક છે. થોડો આરામ કરો અને મનગમતી પ્રવૃત્તિ કરો, સારું લાગશે."*), and **`331,680 bytes` (~6.9s)** of spoken 24kHz PCM audio returned.
   - *8 real bugs caught & fixed across live testing + code audit + screenshots:*

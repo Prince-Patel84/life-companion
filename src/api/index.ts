@@ -178,7 +178,7 @@ export default {
                     ((t as ChatTurn).role === "user" || (t as ChatTurn).role === "model") &&
                     typeof (t as ChatTurn).text === "string",
                 )
-                .slice(-8)
+                .slice(-40)
             : [];
           try {
             const reply = await generateTextFallbackReply(resolved.apiKey, message, history);

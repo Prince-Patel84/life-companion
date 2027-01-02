@@ -8,6 +8,7 @@
  * to keyboard / Web Speech fallback.
  */
 
+import { compactConversationContext } from "./context.ts";
 import { fetchWithCalmRetry, type CalmRetryOptions } from "./retry.ts";
 import type { ToolName } from "./types.ts";
 
@@ -272,10 +273,15 @@ export async function generateTextFallbackReply(
   retryOpts: CalmRetryOptions = {},
 ): Promise<TextFallbackResult> {
   const model = options.model ?? GEMINI_TEXT_MODEL;
-  const systemInstruction = options.system_instruction ?? JANAKBHAI_GUJARATI_SYSTEM_INSTRUCTION;
+  const baseInstruction = options.system_instruction ?? JANAKBHAI_GUJARATI_SYSTEM_INSTRUCTION;
+  const compacted = compactConversationContext(history);
+  // Keep static persona prefix first (prompt-cache friendly), pinned summary right beneath it.
+  const systemInstruction = compacted.summaryBlock
+    ? `${baseInstruction}\n\n${compacted.summaryBlock}`
+    : baseInstruction;
 
   const contents = [
-    ...history.slice(-8).map((turn) => ({
+    ...compacted.recentTurns.map((turn) => ({
       role: turn.role,
       parts: [{ text: turn.text }],
     })),

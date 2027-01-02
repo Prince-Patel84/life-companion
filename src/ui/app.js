@@ -545,7 +545,7 @@ chatForm.addEventListener("submit", async (e) => {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       message,
-      history: history.slice(-8),
+      history: history.slice(-40),
       attachments: attached.map((a) => ({ name: a.name, size: a.size, type: a.type })),
     }),
   });
