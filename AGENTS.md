@@ -25,3 +25,23 @@ Always enforce `NON_NEGOTIABLES.md`:
 - **Research-Backed Advice + Receipts:** Always separate user data from cited science; admit when a tip fails.
 - **Deterministic Anomaly Detection:** Real statistical baselines, never LLM guesswork.
 - **Zero Guilt / Honest Safety Boundaries:** Never shame users; never impersonate a doctor/therapist.
+
+## 4. Mandatory Testing & Coverage Standard (Track A & Track B)
+Every PR from either co-builder (`@Prince-Patel84` or `@Vishwa7399`) or their Antigravity agent MUST follow this standard before claiming work is done:
+
+1. **Required Test Layers (no skipping):**
+   - **Unit:** Pure functions, edge cases, and boundary values.
+   - **Integration:** Full handler/tool execution with mocked external APIs/LLMs (never burn live free-tier quota in automated tests).
+   - **Negative & Security:** Missing/invalid inputs, expired/tampered auth, CSRF checks, `user_id` isolation, and zero leaked secrets or raw stack traces.
+   - **Fault-Injection & Resilience:** Transient network drops, `429`/`503` retries, DB failures, and unexpected async throws (always `await` inside `try/catch`).
+   - **Typecheck, Contracts & Build:** `tsc --noEmit` + `cf build` (TS/Worker), `pytest` (Python contracts & tools).
+   - **GUI Check (any `src/ui/` change):** Verify in a real browser or Playwright on both mobile and desktop widths — zero console errors, broken assets, or clipped buttons across logged-out, logged-in, and offline/retry states.
+2. **Real Coverage Floor (measured, never guessed):**
+   - Run real coverage (`npm run test:coverage` for TS Worker code; `pytest --cov` when Python code grows).
+   - Target **≥ 90% line coverage** and **≥ 85% branch coverage** on new logic; explicitly note any intentionally unreachable defensive lines.
+3. **Living Bullet-Point Test Matrix (`TEST_MATRIX.md`):**
+   - Maintain a bullet-point matrix per track/module (e.g. `src/api/TEST_MATRIX.md`) listing **every scenario**, `[x]` tested vs `[ ]` not yet tested, and the latest measured coverage numbers.
+   - Update it in the same PR whenever routes, tools, or edge cases change.
+4. **Honesty Rule (Never Fake "Working"):**
+   - Clearly separate **Mocked / Automated Verified** vs **Live / Real-Server Verified** in every PR and chat summary.
+   - Never call a live integration (OAuth, Calendar, Drive, Gemini Live, D1) "verified live" until it has been exercised against the real service.
