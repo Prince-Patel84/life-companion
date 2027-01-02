@@ -12,5 +12,6 @@
     "resolveJsonModule": true,
     "types": ["@cloudflare/workers-types", "node"]
   },
-  "include": ["cloudflare.config.ts", "vite.config.ts", "src/api/**/*.ts"]
+  "include": ["cloudflare.config.ts", "vite.config.ts", "src/api/**/*.ts"],
+  "exclude": ["src/api/**/*.spec.ts"]
 }

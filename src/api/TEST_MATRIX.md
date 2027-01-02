@@ -57,17 +57,17 @@
 - [x] Unexpected async throw in `env.ASSETS.fetch()` → calm `500 internal_error`, **no stack trace leaked** *(real bug caught & fixed!)* (`worker.test.ts`)
 - [x] Retry helper handles `429`/`503`, ignores `body.cancel()` errors, and returns final `503` after exhausting retries (`retry.test.ts`)
 
-### Verified Live on Local `cf dev` Server (`http://localhost:5173`)
-- [x] **Real Google OAuth Consent Flow (Live!):** Verified by Prince (`princegithub84@gmail.com`) against real Google Cloud OAuth 2.0 (`openid email profile`, `calendar.events`, `drive.file`) — caught & fixed `bindings.secret()` requirement in `cloudflare.config.ts`.
+### Verified Live on Deployed Worker (`https://life-companion.gentle-leaf-8473.workers.dev`)
+- [x] **Live Production `/api/health`:** `200 OK`, `d1_bound: true`, `oauth_configured: true`, all 5 scopes listed, zero leaked secrets.
+- [x] **Live Production `/auth/login`:** `HTTP 302` redirecting straight to `accounts.google.com` with `redirect_uri=https://life-companion.gentle-leaf-8473.workers.dev/auth/callback`.
+- [x] **Real Google OAuth Consent Flow (Local `cf dev`):** Verified live by Prince (`princegithub84@gmail.com`) against real Google Cloud OAuth 2.0 (`openid email profile`, `calendar.events`, `drive.file`).
 - [x] **Real Browser Logged-In View (`src/ui/app.js`):** Real Google login redirects back to `/` and signs in cleanly.
-- [x] **Real Browser GUI Check — Desktop (`1280×800`):** `/` (`200`), `styles.css` (`200`), `app.js` (`200`), `manifest.webmanifest` (`200`), zero console errors, zero clipped/overlapping elements.
+- [x] **Real Browser GUI Check — Desktop (`1280×800`):** `/` (`200`), `styles.css` (`200`), `theme.css` (`200`), `app.js` (`200`), `manifest.webmanifest` (`200`), zero console errors, zero clipped/overlapping elements.
 - [x] **Real Browser GUI Check — Mobile (`390×844`):** `350.4px` card, `20px` horizontal padding, zero horizontal scrollbar, `48px` tap target.
 - [x] **Real Browser 3× Retry Banner (`src/ui/app.js`):** Observed 4 total `GET /api/me -> 503` attempts with calm English banner (*"One moment, reconnecting gently..."*) settling to gentle fallback message.
-- [x] **"Continue with Google" Click (`/auth/login`):** Returned calm `503 oauth_not_configured` when unconfigured, and `HTTP 302` to `accounts.google.com` once declared via `bindings.secret()`.
-- [x] **`GET /api/health` on Local Worker:** Returned `200 OK`, `d1_bound: true`, `oauth_configured: true` (after declaring secrets), and all 5 requested scopes.
 
-### Not Yet Tested (Needs Production Deploy)
-- [ ] **Real Cloudflare D1 & Deployed HTTPS Worker:** Deployed `cf deploy` smoke test against remote `life-companion-db` (`20459991-fb7e-4eba-ba2a-d6b28ed15a08`).
+### Not Yet Tested
+- [ ] **Live Production Google OAuth Callback on HTTPS URL:** Pending adding `https://life-companion.gentle-leaf-8473.workers.dev/auth/callback` to Google Cloud Console (and re-deploying once after moving `gui.spec.ts` out of `src/ui/`).
 
 ---
 
@@ -79,7 +79,7 @@
 - [x] **Static Analysis / Type Safety:** `tsc --noEmit` (`strict: true`, 0 errors).
 - [x] **Build Verification:** `cf build` (Vite + Cloudflare Workers bundle + static assets).
 - [x] **Contract Testing (Python shared schemas):** `pytest` (`4/4` on `src/contracts/*` & `src/db/schema.sql`).
-- [x] **Automated Playwright GUI Suite (`npm run test:gui`, `src/ui/gui.spec.ts`):** **6 / 6 passing** (`7.3 s`) — desktop (`1280×800`) + mobile (`390×844`) across **logged-out** (zero console errors, no overflow), **logged-in** (profile card, D1 status, Sign Out click), and **503/offline retry banner** (calm English text + 4 total attempts), saving 6 screenshots to `test-results/screenshots/`.
+- [x] **Automated Playwright GUI Suite (`npm run test:gui`, `src/api/gui.spec.ts`):** **6 / 6 passing** — desktop (`1280×800`) + mobile (`390×844`) across **logged-out**, **logged-in**, and **503/offline retry banner** (calm English text + 4 total attempts), saving 6 screenshots to `test-results/screenshots/`.
 - [x] **Frontend GUI Testing (Real Browser + Playwright):** Desktop + mobile visual check, assets, console errors, offline/503 retry banner, login button click, mocked logged-in profile + Sign Out.
-- [x] **Live Environment Smoke / Acceptance Testing (Local Google OAuth):** Real Google sign-in verified live on `http://localhost:5173`; remote `cf deploy` + remote D1 smoke test pending.
+- [x] **Live Environment Smoke / Acceptance Testing (Local Google OAuth + Deployed Worker):** `/api/health` & `/auth/login` verified live on `https://life-companion.gentle-leaf-8473.workers.dev`; local Google login verified live on `http://localhost:5173`.
 - [ ] **Load / Performance Testing:** Not needed yet for 2-user private v1 MVP (add before public launch).
