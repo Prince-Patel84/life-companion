@@ -48,3 +48,9 @@ Every PR from either co-builder (`@Prince-Patel84` or `@Vishwa7399`) or their An
 4. **Honesty Rule (Never Fake "Working"):**
    - Clearly separate **Mocked / Automated Verified** vs **Live / Real-Server Verified** in every PR and chat summary.
    - Never call a live integration (OAuth, Calendar, Drive, Gemini Live, D1) "verified live" until it has been exercised against the real service.
+
+## 5. Official UI Theme & Language Standard (Track A & Track B)
+- **Single Brand Theme (White & Orange):** All UI screens, cards, modals, buttons, and banners MUST reuse the design tokens in `src/ui/theme.css` (`--lc-bg`, `--lc-surface`, `--lc-primary`, `--lc-text`, etc.). Do NOT introduce dark-blue, purple, or hardcoded off-brand hex colors.
+  - Primary background: warm white `#fffaf5` · Card surface: `#ffffff` · Brand orange: `#ea580c` (hover `#c2410c`, soft tint `#ffedd5`) · Text: `#1f1b18` / muted `#6b5e54`.
+- **English UI, Gujarati Conversations Only:** Every button, heading, label, error message, status banner, and Activity Trace row on the app MUST be in **English**. Only the user's spoken/chat conversations with the AI companion use **Gujarati**.
+- **Visual Check Required:** Any change to `src/ui/` must pass `npm run test:gui` (Playwright desktop + mobile) and have its screenshots inspected.
