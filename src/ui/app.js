@@ -147,8 +147,19 @@ function scrollThreadToBottom() {
   if (canvasScroll) canvasScroll.scrollTop = canvasScroll.scrollHeight;
 }
 
+function freezePreviousReplyIntoThread() {
+  if (!replyCard || !replyText || replyCard.classList.contains("hidden")) return;
+  const prev = replyText.textContent?.trim();
+  if (!prev) return;
+  const frozen = appendLiveModelBubble();
+  if (frozen) frozen.textContent = prev;
+  replyText.textContent = "";
+  replyCard.classList.add("hidden");
+}
+
 function appendUserMessage(text, attachments = []) {
   if (!threadEl || !emptyState) return null;
+  freezePreviousReplyIntoThread();
   emptyState.classList.add("hidden");
   threadEl.classList.remove("hidden");
 

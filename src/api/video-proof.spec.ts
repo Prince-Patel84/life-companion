@@ -130,7 +130,8 @@ test("video proof: file + photo upload, live voice user & model thread bubbles, 
   await page.locator("#ptt-btn").dispatchEvent("pointerup");
 
   await expect(page.locator("#thread .msg-user").nth(1)).toHaveText("બોલો, હવે શાંતિ લાગે છે.");
-  await expect(page.locator("#thread .msg-model-text").first()).toHaveText("એટલે તો! વાત પહોંચે છે?");
+  await expect(page.locator("#thread .msg-model-text").first()).toHaveText("બહુ સરસ! તમારો ફોટો અને નોટ મળી ગયા છે.");
+  await expect(page.locator("#thread .msg-model-text").nth(1)).toHaveText("એટલે તો! વાત પહોંચે છે?");
   await page.screenshot({
     path: `test-results/screenshots/proof-02-voice-thread-${testInfo.project.name}.png`,
     fullPage: true,
