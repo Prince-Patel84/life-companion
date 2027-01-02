@@ -2,13 +2,14 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./src/api",
-  testMatch: ["**/gui.spec.ts", "**/live-webrtc.spec.ts"],
+  testMatch: ["**/gui.spec.ts", "**/live-webrtc.spec.ts", "**/video-proof.spec.ts"],
   fullyParallel: true,
   retries: 0,
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: "http://localhost:5173",
     screenshot: "on",
+    video: "on",
     trace: "retain-on-failure",
     launchOptions: {
       args: [

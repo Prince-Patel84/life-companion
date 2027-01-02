@@ -481,6 +481,86 @@ body {
   background: var(--lc-bg);
 }
 
+.attachment-strip {
+  width: 100%;
+  max-width: 48rem;
+  margin: 0 auto 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.attachment-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.32rem 0.65rem 0.32rem 0.45rem;
+  border-radius: 0.75rem;
+  background: var(--lc-surface);
+  border: 1px solid var(--lc-border-strong);
+  font-size: 0.8rem;
+  color: var(--lc-text);
+  max-width: 14rem;
+}
+
+.attachment-thumb {
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 0.4rem;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.attachment-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-remove {
+  border: none;
+  background: transparent;
+  color: var(--lc-text-muted);
+  cursor: pointer;
+  font-size: 0.9rem;
+  line-height: 1;
+  padding: 0 0.15rem;
+}
+
+.attachment-remove:hover {
+  color: var(--lc-primary-label);
+}
+
+.msg-attachments {
+  align-self: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.4rem;
+  justify-content: flex-end;
+}
+
+.msg-att-img {
+  width: 6.5rem;
+  height: 6.5rem;
+  object-fit: cover;
+  border-radius: 0.75rem;
+  border: 1px solid var(--lc-border);
+}
+
+.msg-model-turn {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.msg-model-text {
+  margin: 0;
+  font-size: 1.08rem;
+  line-height: 1.65;
+  color: var(--lc-text);
+}
+
 .composer {
   width: 100%;
   max-width: 48rem;

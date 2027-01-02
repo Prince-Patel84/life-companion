@@ -140,7 +140,21 @@
 
         <!-- Gemini-style floating bottom composer dock -->
         <div class="dock">
+          <div id="attachment-strip" class="attachment-strip hidden" aria-live="polite"></div>
           <form id="chat-form" class="composer">
+            <input
+              id="file-input"
+              class="hidden"
+              type="file"
+              accept="image/*,.pdf,.docx,.xlsx,.csv,.txt,.md"
+              multiple
+              aria-label="Upload files or photos"
+            />
+            <button id="attach-btn" class="composer-icon-btn" type="button" aria-label="Attach file or photo" title="Attach file or photo">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+              </svg>
+            </button>
             <input
               id="chat-input"
               class="composer-input"

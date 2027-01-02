@@ -49,6 +49,9 @@ const traceList = document.getElementById("trace-list");
 const chatForm = document.getElementById("chat-form");
 const chatInput = document.getElementById("chat-input");
 const dictateBtn = document.getElementById("dictate-btn");
+const attachBtn = document.getElementById("attach-btn");
+const fileInput = document.getElementById("file-input");
+const attachmentStrip = document.getElementById("attachment-strip");
 
 const byokStatusBadge = document.getElementById("byok-status-badge");
 const byokForm = document.getElementById("byok-form");
@@ -59,7 +62,9 @@ let liveClient = null;
 let fallbackMode = false;
 const history = [];
 const transcriptSources = new Map();
+const transcriptBubbles = new Map();
 let activeModelTranscriptId = null;
+let pendingAttachments = [];
 
 function showBanner(text) {
   for (const el of [banner, bannerOut]) {
@@ -92,14 +97,99 @@ function setVoiceState(label) {
   if (micLiveDot) micLiveDot.classList.toggle("hidden", stateKey !== "listening");
 }
 
-function appendUserMessage(text) {
-  if (!threadEl || !emptyState) return;
+function formatFileSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function renderAttachments() {
+  if (!attachmentStrip) return;
+  attachmentStrip.replaceChildren();
+  if (pendingAttachments.length === 0) {
+    attachmentStrip.classList.add("hidden");
+    return;
+  }
+  attachmentStrip.classList.remove("hidden");
+  pendingAttachments.forEach((att, idx) => {
+    const chip = document.createElement("div");
+    chip.className = "attachment-chip";
+    if (att.previewUrl) {
+      const img = document.createElement("img");
+      img.className = "attachment-thumb";
+      img.src = att.previewUrl;
+      img.alt = att.name;
+      chip.appendChild(img);
+    }
+    const name = document.createElement("span");
+    name.className = "attachment-name";
+    name.textContent = `${att.name} (${formatFileSize(att.size)})`;
+    chip.appendChild(name);
+
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "attachment-remove";
+    removeBtn.setAttribute("aria-label", `Remove ${att.name}`);
+    removeBtn.textContent = "×";
+    removeBtn.addEventListener("click", () => {
+      if (att.previewUrl) URL.revokeObjectURL(att.previewUrl);
+      pendingAttachments.splice(idx, 1);
+      renderAttachments();
+    });
+    chip.appendChild(removeBtn);
+    attachmentStrip.appendChild(chip);
+  });
+}
+
+function appendUserMessage(text, attachments = []) {
+  if (!threadEl || !emptyState) return null;
   emptyState.classList.add("hidden");
   threadEl.classList.remove("hidden");
+
+  if (attachments.length > 0) {
+    const attRow = document.createElement("div");
+    attRow.className = "msg-attachments";
+    for (const att of attachments) {
+      if (att.previewUrl) {
+        const img = document.createElement("img");
+        img.className = "msg-att-img";
+        img.src = att.previewUrl;
+        img.alt = att.name;
+        attRow.appendChild(img);
+      } else {
+        const chip = document.createElement("span");
+        chip.className = "badge";
+        chip.textContent = att.name;
+        attRow.appendChild(chip);
+      }
+    }
+    threadEl.appendChild(attRow);
+  }
+
   const bubble = document.createElement("div");
   bubble.className = "msg-user";
   bubble.textContent = text;
   threadEl.appendChild(bubble);
+  return bubble;
+}
+
+function appendLiveModelBubble() {
+  if (!threadEl || !emptyState) return null;
+  emptyState.classList.add("hidden");
+  threadEl.classList.remove("hidden");
+  const row = document.createElement("div");
+  row.className = "msg-model-turn";
+  const avatar = document.createElement("img");
+  avatar.className = "reply-avatar";
+  avatar.src = "/icon.svg";
+  avatar.alt = "";
+  avatar.setAttribute("aria-hidden", "true");
+  const p = document.createElement("p");
+  p.className = "msg-model-text";
+  row.appendChild(avatar);
+  row.appendChild(p);
+  threadEl.appendChild(row);
+  return p;
 }
 
 function showReply(text) {
@@ -278,8 +368,13 @@ async function handleLiveEvent(evt) {
   if (!evt || typeof evt !== "object") return;
   if (evt.event_type === "output.transcript.start" && evt.transcript_id && evt.source) {
     transcriptSources.set(evt.transcript_id, evt.source);
-    if (evt.source === "model") {
+    if (evt.source === "user") {
+      const bubble = appendUserMessage("");
+      if (bubble) transcriptBubbles.set(evt.transcript_id, bubble);
+    } else if (evt.source === "model") {
       setVoiceState("Speaking");
+      const modelBubble = appendLiveModelBubble();
+      if (modelBubble) transcriptBubbles.set(evt.transcript_id, modelBubble);
       if (activeModelTranscriptId && activeModelTranscriptId !== evt.transcript_id && replyText.textContent) {
         replyText.textContent = `${replyText.textContent.trim()} `;
       }
@@ -293,13 +388,18 @@ async function handleLiveEvent(evt) {
   }
   if (evt.event_type === "output.transcript.delta" && evt.text) {
     const source = evt.source || transcriptSources.get(evt.transcript_id) || "model";
-    if (source === "model") {
+    const targetBubble = evt.transcript_id ? transcriptBubbles.get(evt.transcript_id) : null;
+    if (targetBubble) {
+      targetBubble.textContent = (targetBubble.textContent || "") + evt.text;
+      if (source === "model" && liveCaption) liveCaption.textContent = targetBubble.textContent.trim();
+    } else if (source === "model") {
       showReply((replyText.textContent || "") + evt.text);
     }
     return;
   }
   if (evt.event_type === "output.transcript.stop" && evt.transcript_id) {
     transcriptSources.delete(evt.transcript_id);
+    transcriptBubbles.delete(evt.transcript_id);
     return;
   }
   if (evt.event_type === "error") {
@@ -396,18 +496,46 @@ traceToggle.addEventListener("click", () => {
   traceList.classList.toggle("hidden", expanded);
 });
 
+attachBtn?.addEventListener("click", () => {
+  fileInput?.click();
+});
+
+fileInput?.addEventListener("change", () => {
+  const files = Array.from(fileInput.files || []);
+  for (const file of files) {
+    const isImage = file.type.startsWith("image/");
+    pendingAttachments.push({
+      file,
+      name: file.name,
+      size: file.size,
+      type: file.type,
+      previewUrl: isImage ? URL.createObjectURL(file) : null,
+    });
+  }
+  fileInput.value = "";
+  renderAttachments();
+});
+
 chatForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const message = chatInput.value.trim();
-  if (!message) return;
+  const typed = chatInput.value.trim();
+  const attached = [...pendingAttachments];
+  if (!typed && attached.length === 0) return;
+  const message = typed || `Shared ${attached.length} file${attached.length === 1 ? "" : "s"}`;
   triggerHaptic(12);
   chatInput.value = "";
+  pendingAttachments = [];
+  renderAttachments();
   setVoiceState("Thinking...");
 
   const res = await fetchWithCalmRetry("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message, history: history.slice(-8) }),
+    body: JSON.stringify({
+      message,
+      history: history.slice(-8),
+      attachments: attached.map((a) => ({ name: a.name, size: a.size, type: a.type })),
+    }),
   });
 
   if (!res) return;
@@ -425,7 +553,7 @@ chatForm.addEventListener("submit", async (e) => {
   const data = await res.json();
   history.push({ role: "user", text: message });
   history.push({ role: "model", text: data.reply_text });
-  appendUserMessage(message);
+  appendUserMessage(message, attached);
   showReply(data.reply_text);
   if (data.activity_group) renderActivityGroup(data.activity_group);
   setVoiceState(fallbackMode ? "Keyboard Mode" : "Ready");
