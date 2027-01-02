@@ -88,7 +88,7 @@ export default {
       }
 
       // Serve static PWA shell via Workers Static Assets.
-      return env.ASSETS.fetch(request);
+      return await env.ASSETS.fetch(request);
     } catch (err) {
       if (err instanceof CalmNetworkError) {
         return calmErrorResponse(err.code, err.message, 503, true);

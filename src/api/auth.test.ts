@@ -85,5 +85,29 @@ describe("Google OAuth & session middleware", () => {
     );
     assert.ok("user" in ok);
     assert.equal(ok.user.user_id, "google:999");
+
+    // Missing SESSION_SECRET returns 503 auth_not_configured.
+    const unconfigured = await requireAuth(new Request("https://app.example.com/api/me"), {} as Env);
+    assert.ok("response" in unconfigured);
+    assert.equal(unconfigured.response.status, 503);
+  });
+
+  it("rejects malformed session payloads and corrupted encrypted token cookies", async () => {
+    const valid = await signSessionToken(
+      { user_id: "", email: "", name: "", iat: 1, exp: 9_999_999_999 },
+      SECRET,
+    );
+    assert.equal(await verifySessionToken(valid, SECRET), null);
+    assert.equal(await verifySessionToken("not-a-token", SECRET), null);
+    assert.equal(await verifySessionToken("bad.base64.sig", SECRET), null);
+
+    // Corrupted AES-GCM token bundle returns null instead of throwing.
+    assert.equal(await decryptTokenBundle("no-dot-here", SECRET), null);
+    assert.equal(await decryptTokenBundle("AAAA.BBBB", SECRET), null);
+    const enc = await encryptTokenBundle(
+      { access_token: "a", expires_at: 123 },
+      SECRET,
+    );
+    assert.equal(await decryptTokenBundle(enc, "wrong-secret-completely-different!!"), null);
   });
 });
