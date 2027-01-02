@@ -19,6 +19,11 @@ export default defineConfig(({ mode }) => {
           name: "life-companion-db",
           id: process.env.D1_DATABASE_ID ?? "20459991-fb7e-4eba-ba2a-d6b28ed15a08",
         }),
+        // Declared secrets are loaded from .dev.vars locally and Workers Secrets in production.
+        GOOGLE_CLIENT_ID: bindings.secret(),
+        GOOGLE_CLIENT_SECRET: bindings.secret(),
+        SESSION_SECRET: bindings.secret(),
+        ALLOWED_EMAILS: bindings.secret(),
       },
     },
   };
