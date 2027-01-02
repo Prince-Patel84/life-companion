@@ -3,6 +3,7 @@
 > **Living document** — updated whenever tests or routes change.
 > Run tests: `npm run test:worker`
 > Run coverage: `npm run test:coverage`
+> Run automated GUI tests (screenshots): `npm run test:gui`
 
 ## Latest Measured Coverage (`node --experimental-test-coverage`)
 - **Tests:** **20 / 20 passing** (3 suites, ~234 ms)
@@ -78,6 +79,7 @@
 - [x] **Static Analysis / Type Safety:** `tsc --noEmit` (`strict: true`, 0 errors).
 - [x] **Build Verification:** `cf build` (Vite + Cloudflare Workers bundle + static assets).
 - [x] **Contract Testing (Python shared schemas):** `pytest` (`4/4` on `src/contracts/*` & `src/db/schema.sql`).
-- [x] **Frontend GUI Testing (Real Browser, Local `cf dev`):** Desktop + mobile visual check, assets, console errors, offline/503 retry banner, login button click.
+- [x] **Automated Playwright GUI Suite (`npm run test:gui`, `src/ui/gui.spec.ts`):** **6 / 6 passing** (`7.3 s`) — desktop (`1280×800`) + mobile (`390×844`) across **logged-out** (zero console errors, no overflow), **logged-in** (profile card, D1 status, Sign Out click), and **503/offline retry banner** (calm Gujarati text + 4 total attempts), saving 6 screenshots to `test-results/screenshots/`.
+- [x] **Frontend GUI Testing (Real Browser + Playwright):** Desktop + mobile visual check, assets, console errors, offline/503 retry banner, login button click, mocked logged-in profile + Sign Out.
 - [ ] **Live Environment Smoke / Acceptance Testing (Google OAuth + Remote D1):** Pending — requires Google OAuth Client ID/Secret + `cf deploy`.
 - [ ] **Load / Performance Testing:** Not needed yet for 2-user private v1 MVP (add before public launch).

@@ -13,11 +13,13 @@
     "types": "cf workers types",
     "typecheck": "tsc --noEmit",
     "test:worker": "node --experimental-strip-types --test src/api/retry.test.ts src/api/auth.test.ts src/api/worker.test.ts",
-    "test:coverage": "node --experimental-strip-types --test --experimental-test-coverage src/api/retry.test.ts src/api/auth.test.ts src/api/worker.test.ts"
+    "test:coverage": "node --experimental-strip-types --test --experimental-test-coverage src/api/retry.test.ts src/api/auth.test.ts src/api/worker.test.ts",
+    "test:gui": "playwright test"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.3",
     "@cloudflare/workers-types": "latest",
+    "@playwright/test": "^1.66.1",
     "cf": "latest",
     "typescript": "latest",
     "vite": "^8.4.6"
