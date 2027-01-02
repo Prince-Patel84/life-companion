@@ -469,4 +469,200 @@ describe("Worker end-to-end edge cases", () => {
       globalThis.fetch = originalFetch;
     }
   });
+
+  it("GET /auth/callback rejects profile.email_verified === false without setting session cookies", async () => {
+    const originalFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = async (input: string | URL | Request) => {
+        if (String(input).includes("oauth2.googleapis.com/token")) {
+          return new Response(
+            JSON.stringify({ access_token: "ya29.unverified", refresh_token: "1//u", expires_in: 3600 }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            sub: "unverified-1",
+            email: "prince@example.com",
+            email_verified: false,
+            name: "Prince Unverified",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      };
+
+      const res = await worker.fetch(
+        new Request("https://life.example.com/auth/callback?code=ok&state=su1", {
+          headers: { Cookie: `${STATE_COOKIE_NAME}=su1` },
+        }),
+        makeEnv(),
+      );
+      assert.equal(res.status, 403);
+      const body = (await res.json()) as { error: { code: string; recoverable: boolean } };
+      assert.equal(body.error.code, "email_not_verified");
+      assert.equal(body.error.recoverable, false);
+
+      const cookies = getSetCookies(res);
+      assert.ok(!cookies.some((c) => c.startsWith(`${SESSION_COOKIE_NAME}=`)), "Must not set session cookie");
+      assert.ok(!cookies.some((c) => c.startsWith(`${TOKEN_COOKIE_NAME}=`)), "Must not set token cookie");
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it("GET /auth/callback allows email_verified === true and omitted email_verified, and defaults missing name", async () => {
+    const originalFetch = globalThis.fetch;
+    try {
+      const cases = [
+        { email_verified: true, expectedName: "Prince" },
+        { email_verified: undefined, expectedName: "prince" },
+      ];
+      for (const tc of cases) {
+        globalThis.fetch = async (input: string | URL | Request) => {
+          if (String(input).includes("oauth2.googleapis.com/token")) {
+            return new Response(
+              JSON.stringify({ access_token: "ya29.ok", expires_in: 3600 }),
+              { status: 200, headers: { "Content-Type": "application/json" } },
+            );
+          }
+          const profile: Record<string, unknown> = {
+            sub: "p-ver",
+            email: "prince@example.com",
+          };
+          if (tc.email_verified !== undefined) {
+            profile.email_verified = tc.email_verified;
+            profile.name = tc.expectedName;
+          }
+          return new Response(JSON.stringify(profile), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        };
+
+        const cb = await worker.fetch(
+          new Request("https://life.example.com/auth/callback?code=ok&state=sv", {
+            headers: { Cookie: `${STATE_COOKIE_NAME}=sv` },
+          }),
+          makeEnv(),
+        );
+        assert.equal(cb.status, 302);
+        const sessionCookie = extractCookieValue(getSetCookies(cb), SESSION_COOKIE_NAME)!;
+        const me = await worker.fetch(
+          new Request("https://life.example.com/auth/me", {
+            headers: { Cookie: `${SESSION_COOKIE_NAME}=${encodeURIComponent(sessionCookie)}` },
+          }),
+          makeEnv(),
+        );
+        assert.equal(me.status, 200);
+        const meBody = (await me.json()) as {
+          user: { name: string };
+          scopes: string[];
+          has_refresh_token: boolean;
+        };
+        assert.equal(meBody.user.name, tc.expectedName);
+        assert.deepEqual(meBody.scopes, []);
+        assert.equal(meBody.has_refresh_token, false);
+      }
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it("handles malformed percent-encoded cookies calmly (401/400/skip, never 500)", async () => {
+    const env = makeEnv();
+
+    // 1. Malformed lc_session on /api/me -> 401 unauthorized (not 500)
+    const badSession = await worker.fetch(
+      new Request("https://life.example.com/api/me", {
+        headers: { Cookie: `${SESSION_COOKIE_NAME}=%E0%A4%A` },
+      }),
+      env,
+    );
+    assert.equal(badSession.status, 401);
+    assert.equal(((await badSession.json()) as { error: { code: string } }).error.code, "unauthorized");
+
+    // 2. Malformed lc_oauth_state on /auth/callback -> 400 invalid_oauth_state (not 500)
+    const badState = await worker.fetch(
+      new Request("https://life.example.com/auth/callback?code=c&state=s1", {
+        headers: { Cookie: `${STATE_COOKIE_NAME}=%E0%A4%A` },
+      }),
+      env,
+    );
+    assert.equal(badState.status, 400);
+    assert.equal(((await badState.json()) as { error: { code: string } }).error.code, "invalid_oauth_state");
+
+    // 3. Malformed unrelated cookie alongside valid lc_session -> 200 (valid cookie still works)
+    const now = Math.floor(Date.now() / 1000);
+    const validCookie = await signSessionToken(
+      { user_id: "google:ok", email: "prince@example.com", name: "Prince", iat: now, exp: now + 300 },
+      TEST_SECRET,
+    );
+    const withGarbageSibling = await worker.fetch(
+      new Request("https://life.example.com/auth/me", {
+        headers: {
+          Cookie: `bad=%E0%A4%A; malformed_no_eq; =emptykey; ${SESSION_COOKIE_NAME}=${encodeURIComponent(validCookie)}; ${TOKEN_COOKIE_NAME}=%ZZ`,
+        },
+      }),
+      env,
+    );
+    assert.equal(withGarbageSibling.status, 200);
+    const body = (await withGarbageSibling.json()) as {
+      authenticated: boolean;
+      user: { user_id: string };
+      scopes: string[];
+      has_refresh_token: boolean;
+    };
+    assert.equal(body.authenticated, true);
+    assert.equal(body.user.user_id, "google:ok");
+    assert.deepEqual(body.scopes, []);
+    assert.equal(body.has_refresh_token, false);
+  });
+
+  it("supports ALLOWED_EMAILS empty/whitespace, GOOGLE_REDIRECT_URI override, and HTTP non-Secure cookies", async () => {
+    // 1. GOOGLE_REDIRECT_URI override + HTTP local request omits Secure flag
+    const loginRes = await worker.fetch(
+      new Request("http://localhost:5173/auth/login"),
+      makeEnv({ GOOGLE_REDIRECT_URI: "https://custom.example.com/oauth/cb" }),
+    );
+    assert.equal(loginRes.status, 302);
+    const loc = new URL(loginRes.headers.get("Location")!);
+    assert.equal(loc.searchParams.get("redirect_uri"), "https://custom.example.com/oauth/cb");
+    const loginStateCookie = getSetCookies(loginRes)[0];
+    assert.ok(!loginStateCookie.includes("; Secure"), "HTTP local dev cookie must omit Secure flag");
+
+    // 2. Empty/whitespace ALLOWED_EMAILS permits any verified user
+    const originalFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = async (input: string | URL | Request) => {
+        if (String(input).includes("oauth2.googleapis.com/token")) {
+          return new Response(
+            JSON.stringify({ access_token: "ya29.any", expires_in: 3600 }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        return new Response(
+          JSON.stringify({ sub: "open-1", email: "anyone@example.org", email_verified: true, name: "Anyone" }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      };
+
+      const resEmpty = await worker.fetch(
+        new Request("https://life.example.com/auth/callback?code=ok&state=sa", {
+          headers: { Cookie: `${STATE_COOKIE_NAME}=sa` },
+        }),
+        makeEnv({ ALLOWED_EMAILS: "   " }),
+      );
+      assert.equal(resEmpty.status, 302);
+
+      const resCommas = await worker.fetch(
+        new Request("https://life.example.com/auth/callback?code=ok&state=sb", {
+          headers: { Cookie: `${STATE_COOKIE_NAME}=sb` },
+        }),
+        makeEnv({ ALLOWED_EMAILS: " , , " }),
+      );
+      assert.equal(resCommas.status, 302);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
 });

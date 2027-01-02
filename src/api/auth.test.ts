@@ -4,10 +4,12 @@ import {
   buildGoogleAuthUrl,
   decryptTokenBundle,
   encryptTokenBundle,
+  getGoogleTokens,
   OAUTH_SCOPES,
   requireAuth,
   SESSION_COOKIE_NAME,
   signSessionToken,
+  TOKEN_COOKIE_NAME,
   verifySessionToken,
 } from "./auth.ts";
 import type { Env, SessionPayload } from "./types.ts";
@@ -109,5 +111,57 @@ describe("Google OAuth & session middleware", () => {
       SECRET,
     );
     assert.equal(await decryptTokenBundle(enc, "wrong-secret-completely-different!!"), null);
+    assert.equal(await decryptTokenBundle(".missing-iv", SECRET), null);
+    const [iv, ct] = enc.split(".");
+    const flipped = `${iv}.${ct.slice(0, -1)}${ct.endsWith("A") ? "B" : "A"}`;
+    assert.equal(await decryptTokenBundle(flipped, SECRET), null);
+  });
+
+  it("handles exact expiry boundary, empty token parts, and signature length mismatch", async () => {
+    const now = 1_700_000_000;
+    const token = await signSessionToken(
+      { user_id: "google:edge", email: "e@example.com", name: "Edge", iat: now - 10, exp: now },
+      SECRET,
+    );
+    // Exact boundary exp === nowEpochSec must fail closed.
+    assert.equal(await verifySessionToken(token, SECRET, now), null);
+    // Valid 1 second earlier.
+    assert.equal((await verifySessionToken(token, SECRET, now - 1))?.user_id, "google:edge");
+    // Empty body / empty sig / different length sig.
+    assert.equal(await verifySessionToken(".sigonly", SECRET, now - 1), null);
+    assert.equal(await verifySessionToken("bodyonly.", SECRET, now - 1), null);
+    assert.equal(await verifySessionToken(`${token.split(".")[0]}.short`, SECRET, now - 1), null);
+  });
+
+  it("requireAuth returns 401 session_expired for expired cookie and getGoogleTokens fails closed", async () => {
+    const env = { SESSION_SECRET: SECRET } as Env;
+    const past = Math.floor(Date.now() / 1000) - 60;
+    const expiredToken = await signSessionToken(
+      { user_id: "google:old", email: "old@example.com", name: "Old", iat: past - 60, exp: past },
+      SECRET,
+    );
+    const expRes = await requireAuth(
+      new Request("https://app.example.com/api/me", {
+        headers: { Cookie: `${SESSION_COOKIE_NAME}=${encodeURIComponent(expiredToken)}` },
+      }),
+      env,
+    );
+    assert.ok("response" in expRes);
+    assert.equal(expRes.response.status, 401);
+    const expBody = (await expRes.response.json()) as { error: { code: string } };
+    assert.equal(expBody.error.code, "session_expired");
+
+    // getGoogleTokens edge cases: missing secret, missing cookie, malformed percent-encoding.
+    assert.equal(await getGoogleTokens(new Request("https://app.example.com/api/me"), {} as Env), null);
+    assert.equal(await getGoogleTokens(new Request("https://app.example.com/api/me"), env), null);
+    assert.equal(
+      await getGoogleTokens(
+        new Request("https://app.example.com/api/me", {
+          headers: { Cookie: `${TOKEN_COOKIE_NAME}=%E0%A4%A` },
+        }),
+        env,
+      ),
+      null,
+    );
   });
 });
