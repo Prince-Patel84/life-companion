@@ -29,6 +29,9 @@ Always enforce `NON_NEGOTIABLES.md`:
 ## 4. Mandatory Testing & Coverage Standard (Track A & Track B)
 Every PR from either co-builder (`@Prince-Patel84` or `@Vishwa7399`) or their Antigravity agent MUST follow this standard before claiming work is done:
 
+0. **Test-First (TDD) When Starting Any Issue:**
+   - Before writing implementation code for a new Issue, **first write the bullet-point scenario list in `TEST_MATRIX.md` and create the failing tests** (happy path, edge cases, security/negative cases, and fault/retry cases).
+   - Then write the minimal code to make every test pass — so zero requirements or edge cases get missed.
 1. **Required Test Layers (no skipping):**
    - **Unit:** Pure functions, edge cases, and boundary values.
    - **Integration:** Full handler/tool execution with mocked external APIs/LLMs (never burn live free-tier quota in automated tests).
