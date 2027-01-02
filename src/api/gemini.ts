@@ -44,24 +44,129 @@ export interface LiveToolDeclaration {
   parameters: Record<string, unknown>;
 }
 
-const TOOL_DESCRIPTIONS: Record<ToolName, string> = {
-  memory: "Create, read, update, delete, or undo records across goals, tasks, life_logs, proofs, and dynamic_tables.",
-  smart_search: "Search the user's private records and notes by keyword, pillar, or date.",
-  run_math: "Run exact deterministic math, baselines, and anomaly checks on user data.",
-  manage_alert: "Create, list, snooze, pause, or cancel time and condition alerts.",
-  manage_settings: "Read or update safe user preferences (tone, quiet hours, pause mode, last_thread).",
-  search_evidence: "Search curated Gujarati Jivan Vidya Shivir wisdom cards with exact timestamps.",
-  ingest_file: "Extract and organize content from uploaded PDFs, docs, spreadsheets, or photos.",
-  ask_ui_input: "Show one tiny inline input card for exact emails, URLs, numbers, files, or secret keys.",
-  manage_calendar: "List, create, update, or delete events on the user's Google Calendar.",
+const TOOL_SCHEMAS: Record<ToolName, { description: string; parameters: Record<string, unknown> }> = {
+  memory: {
+    description: "Create, read, update, delete, or undo records across goals, tasks, life_logs, proofs, and dynamic_tables.",
+    parameters: {
+      type: "object",
+      properties: {
+        action: { type: "string", enum: ["create", "read", "update", "delete", "undo", "list_dormant"] },
+        target_table: { type: "string" },
+        record_id: { type: "string" },
+        data: { type: "object" },
+        trust_tag: { type: "string", enum: ["your_data", "jivan_vidya", "test_guess"] },
+      },
+      required: ["action", "target_table"],
+    },
+  },
+  smart_search: {
+    description: "Search the user's private records and notes by keyword, pillar, or date.",
+    parameters: {
+      type: "object",
+      properties: {
+        query: { type: "string" },
+        table: { type: "string" },
+        pillar: { type: "string" },
+        limit: { type: "integer" },
+      },
+      required: ["query"],
+    },
+  },
+  run_math: {
+    description: "Run exact deterministic math, baselines, and anomaly checks on user data.",
+    parameters: {
+      type: "object",
+      properties: {
+        operation: { type: "string", enum: ["sum", "avg", "count", "min", "max", "baseline_7d", "baseline_30d", "check_anomalies"] },
+        source_table: { type: "string" },
+        field: { type: "string" },
+      },
+      required: ["operation", "source_table"],
+    },
+  },
+  manage_alert: {
+    description: "Create, list, snooze, pause, or cancel time and condition alerts.",
+    parameters: {
+      type: "object",
+      properties: {
+        action: { type: "string", enum: ["create", "list", "snooze", "pause", "cancel"] },
+        alert_id: { type: "string" },
+        label: { type: "string" },
+      },
+      required: ["action"],
+    },
+  },
+  manage_settings: {
+    description: "Read or update safe user preferences (tone, quiet hours, pause mode, last_thread).",
+    parameters: {
+      type: "object",
+      properties: {
+        action: { type: "string", enum: ["get", "set", "list"] },
+        key: { type: "string" },
+        value: {},
+      },
+      required: ["action"],
+    },
+  },
+  search_evidence: {
+    description: "Search curated Gujarati Jivan Vidya Shivir wisdom cards with exact timestamps.",
+    parameters: {
+      type: "object",
+      properties: {
+        query: { type: "string" },
+        pillar_topic: { type: "string" },
+        limit: { type: "integer" },
+      },
+      required: ["query"],
+    },
+  },
+  ingest_file: {
+    description: "Extract and organize content from uploaded PDFs, docs, spreadsheets, or photos.",
+    parameters: {
+      type: "object",
+      properties: {
+        file_path: { type: "string" },
+        mime_type: { type: "string" },
+        intent_hint: { type: "string" },
+      },
+      required: ["file_path"],
+    },
+  },
+  ask_ui_input: {
+    description: "Show one tiny inline input card for exact emails, URLs, numbers, files, or secret keys.",
+    parameters: {
+      type: "object",
+      properties: {
+        request_id: { type: "string" },
+        input_type: { type: "string", enum: ["text", "email", "url", "number", "choice", "file", "secret"] },
+        prompt: { type: "string" },
+        is_secret: { type: "boolean" },
+      },
+      required: ["request_id", "input_type", "prompt"],
+    },
+  },
+  manage_calendar: {
+    description: "List, create, update, or delete events on the user's Google Calendar.",
+    parameters: {
+      type: "object",
+      properties: {
+        action: { type: "string", enum: ["list", "create", "update", "delete"] },
+        event_id: { type: "string" },
+        title: { type: "string" },
+        start_iso: { type: "string" },
+        end_iso: { type: "string" },
+      },
+      required: ["action"],
+    },
+  },
 };
 
 export function buildLiveToolDeclarations(): LiveToolDeclaration[] {
-  return (Object.keys(TOOL_DESCRIPTIONS) as ToolName[]).map((name) => ({
+  return (Object.keys(TOOL_SCHEMAS) as ToolName[]).map((name) => ({
     type: "function",
     name,
-    description: TOOL_DESCRIPTIONS[name],
-    parameters: { type: "object", properties: {} },
+    description: TOOL_SCHEMAS[name].description,
+    parameters: TOOL_SCHEMAS[name].parameters,
   }));
 }
 
