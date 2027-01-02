@@ -46,7 +46,8 @@ export interface LiveToolDeclaration {
 
 const TOOL_SCHEMAS: Record<ToolName, { description: string; parameters: Record<string, unknown> }> = {
   memory: {
-    description: "Create, read, update, delete, or undo records across goals, tasks, life_logs, proofs, and dynamic_tables.",
+    description:
+      "Create, read, update, delete, or undo records. Table routing: use 'tasks' for todos/assignments/deadlines, 'goals' for missions/habits/vaulted ideas, 'proofs' for completed Brick proof, 'life_logs' for daily notes/mood/energy/sleep/food/emergency contacts, or a dynamic_table name.",
     parameters: {
       type: "object",
       properties: {
