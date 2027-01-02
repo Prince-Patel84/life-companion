@@ -58,16 +58,20 @@
 - [x] Retry helper handles `429`/`503`, ignores `body.cancel()` errors, and returns final `503` after exhausting retries (`retry.test.ts`)
 
 ### Verified Live on Deployed Worker (`https://life-companion.gentle-leaf-8473.workers.dev`)
-- [x] **Live Production `/api/health`:** `200 OK`, `d1_bound: true`, `oauth_configured: true`, all 5 scopes listed, zero leaked secrets.
-- [x] **Live Production `/auth/login`:** `HTTP 302` redirecting straight to `accounts.google.com` with `redirect_uri=https://life-companion.gentle-leaf-8473.workers.dev/auth/callback`.
+- [x] **Live Production `/api/health`:** `200 OK`, `d1_bound: true`, `oauth_configured: true`, all 5 scopes listed, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, zero leaked secrets.
+- [x] **Live Production `/auth/login`:** `HTTP 302` redirecting straight to `accounts.google.com` with `redirect_uri=https://life-companion.gentle-leaf-8473.workers.dev/auth/callback` and `lc_oauth_state` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, `Max-Age=600`).
+- [x] **Live Production Auth Gate (`/api/me`, `/auth/me`, `/api/unknown` unauthenticated):** All return `401 unauthorized` JSON (auth runs before 404; zero stack traces or secrets leaked).
+- [x] **Live Production CSRF Guard (`/auth/callback?code=bad&state=wrong`):** Returns `400 invalid_oauth_state` cleanly.
+- [x] **Live Production Static Asset Hygiene (`/gui.spec.ts`):** Returns `404 Not Found` (confirmed moved out of public static assets and re-deployed).
 - [x] **Real Google OAuth Consent Flow (Local `cf dev`):** Verified live by Prince (`princegithub84@gmail.com`) against real Google Cloud OAuth 2.0 (`openid email profile`, `calendar.events`, `drive.file`).
+- [x] **Live Production Google OAuth Callback on HTTPS URL:** Verified live by Prince on `https://life-companion.gentle-leaf-8473.workers.dev` (callback + `lc_session` + signed-in `/api/me` working).
 - [x] **Real Browser Logged-In View (`src/ui/app.js`):** Real Google login redirects back to `/` and signs in cleanly.
 - [x] **Real Browser GUI Check — Desktop (`1280×800`):** `/` (`200`), `styles.css` (`200`), `theme.css` (`200`), `app.js` (`200`), `manifest.webmanifest` (`200`), zero console errors, zero clipped/overlapping elements.
 - [x] **Real Browser GUI Check — Mobile (`390×844`):** `350.4px` card, `20px` horizontal padding, zero horizontal scrollbar, `48px` tap target.
 - [x] **Real Browser 3× Retry Banner (`src/ui/app.js`):** Observed 4 total `GET /api/me -> 503` attempts with calm English banner (*"One moment, reconnecting gently..."*) settling to gentle fallback message.
 
 ### Not Yet Tested
-- [ ] **Live Production Google OAuth Callback on HTTPS URL:** Pending adding `https://life-companion.gentle-leaf-8473.workers.dev/auth/callback` to Google Cloud Console (and re-deploying once after moving `gui.spec.ts` out of `src/ui/`).
+- *(None for Issue #20 Worker/OAuth MVP — all planned checks passing!)*
 
 ---
 
