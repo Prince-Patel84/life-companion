@@ -14,7 +14,7 @@
   - `src/api/auth.ts`: **99.53% lines** · **89.90% branches** · **100.00% funcs**
   - `src/api/retry.ts`: **98.06% lines** · **95.00% branches** · **100.00% funcs**
   - `src/api/index.ts`: **86.40% lines** · **86.76% branches** · **100.00% funcs**
-- **Playwright GUI + WebRTC Edge-Case Suite (`npm run test:gui`, real `cf dev`):** **20 / 20 passing** (desktop `1280×800` + mobile `390×844` across `gui.spec.ts` and `live-webrtc.spec.ts`).
+- **Playwright GUI + WebRTC Edge-Case Suite (`npm run test:gui`, real `cf dev`):** **24 / 24 passing** (desktop `1280×800` + mobile `390×844` across `gui.spec.ts` and `live-webrtc.spec.ts`, including full-screen Live voice orb overlay, `Escape` UX, `offline`/`online` banner, `prefers-reduced-motion`, mic privacy dot, orb `data-state`, and `viewport-fit=cover` + `interactive-widget=resizes-content`).
 - **Typecheck (`npm run typecheck`):** `0 errors` (`strict: true`).
 - **Build (`npm run build` / `cf build`):** **PASSED** on Node `v22.24.0` (`41.20 kB` Worker bundle, gzip `11.48 kB`).
 - **Live Full Verification (`node src/api/live-full-verify.mjs`):** **PASSED LIVE (37s)** — real `gemini-live-1` WebRTC (`HTTP 200`, `dataChannelOpened=true`, `remoteAudioTrackReceived=true`), real **`search_evidence` `function_call` → `function_result` round-trip**, real **206-char live Gujarati transcript**, real `gemini-3.5-flash-lite` Gujarati fallback reply, and real Gujarati TTS voice synthesis (`125,328` audio bytes ready for automated voice-in testing).

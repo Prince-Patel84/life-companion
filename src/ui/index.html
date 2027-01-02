@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#ea580c" />
     <title>Life Companion</title>
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -40,6 +40,7 @@
         </div>
 
         <div class="topbar-right">
+          <span id="mic-live-dot" class="mic-live-dot hidden" aria-hidden="true" title="Microphone active"></span>
           <span id="voice-state" class="state-pill">Ready</span>
           <button
             id="account-toggle"

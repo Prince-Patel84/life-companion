@@ -387,4 +387,59 @@ test.describe("Gemini Live WebRTC & Edge-Case Matrix (Automated)", () => {
     expect(bannerText).toContain("Voice quota reached");
     expect(bannerText).not.toContain("raw internal quota details");
   });
+
+  test("PWA native-grade UX: viewport meta, offline/online banner, mic privacy dot, orb data-state & reduced motion", async ({
+    page,
+  }) => {
+    await installFakeWebRTC(page);
+    await setupSignedInRoutes(page);
+    await page.route("**/api/live/session", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          interaction_id: "int_ux_1",
+          auth_token: "auth_tokens/ux_tok",
+          model: "gemini-live-1",
+          stun_url: "stun:stun.l.google.com:19302",
+          system_instruction: "test",
+          quota_fallback: false,
+        }),
+      }),
+    );
+    await page.route("**/v1beta/interactions/int_ux_1:webrtc", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ answer_sdp: "v=0\r\nFAKE_ANSWER_SDP" }),
+      }),
+    );
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+
+    const viewportContent = await page.locator('meta[name="viewport"]').getAttribute("content");
+    expect(viewportContent).toContain("viewport-fit=cover");
+    expect(viewportContent).toContain("interactive-widget=resizes-content");
+
+    // Offline -> calm banner; Online -> auto-cleared.
+    await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+    await expect(page.locator("#status-banner")).toContainText("You are offline");
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect(page.locator("#status-banner")).toBeHidden();
+
+    // Reduced motion disables infinite orb animation.
+    const animName = await page.locator("#live-orb-btn").evaluate((el) => getComputedStyle(el).animationName);
+    expect(animName).toBe("none");
+
+    // Mic privacy dot & orb data-state track listening cleanly.
+    await expect(page.locator("#mic-live-dot")).toBeHidden();
+    await page.locator("#ptt-btn").dispatchEvent("pointerdown");
+    await expect(page.locator("#mic-live-dot")).toBeVisible();
+    await expect(page.locator("#live-orb-btn")).toHaveAttribute("data-state", "listening");
+
+    await page.locator("#ptt-btn").dispatchEvent("pointerup");
+    await expect(page.locator("#mic-live-dot")).toBeHidden();
+    await expect(page.locator("#live-orb-btn")).toHaveAttribute("data-state", "ready");
+  });
 });

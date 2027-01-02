@@ -28,6 +28,15 @@ const liveOverlayState = document.getElementById("live-overlay-state");
 const liveOrbBtn = document.getElementById("live-orb-btn");
 const liveCaption = document.getElementById("live-caption");
 const liveCloseBtn = document.getElementById("live-close-btn");
+const micLiveDot = document.getElementById("mic-live-dot");
+
+function triggerHaptic(pattern = 15) {
+  try {
+    if ("vibrate" in navigator) navigator.vibrate(pattern);
+  } catch {
+    // Ignore on browsers that block vibration.
+  }
+}
 
 const replyCard = document.getElementById("reply-card");
 const replyText = document.getElementById("reply-text");
@@ -71,6 +80,16 @@ function hideBanner() {
 function setVoiceState(label) {
   voiceStateEl.textContent = label;
   if (liveOverlayState) liveOverlayState.textContent = label;
+  const lower = String(label || "").toLowerCase();
+  const stateKey = lower.includes("listen")
+    ? "listening"
+    : lower.includes("think") || lower.includes("connect")
+      ? "thinking"
+      : lower.includes("speak")
+        ? "speaking"
+        : "ready";
+  if (liveOrbBtn) liveOrbBtn.setAttribute("data-state", stateKey);
+  if (micLiveDot) micLiveDot.classList.toggle("hidden", stateKey !== "listening");
 }
 
 function appendUserMessage(text) {
@@ -309,6 +328,7 @@ async function handleLiveEvent(evt) {
 }
 
 async function startHoldToSpeak() {
+  triggerHaptic(15);
   pttBtn.classList.add("active");
   pttBtn.setAttribute("aria-pressed", "true");
   liveOrbBtn?.classList.add("active");
@@ -326,6 +346,7 @@ async function startHoldToSpeak() {
 }
 
 function stopHoldToSpeak() {
+  triggerHaptic(10);
   pttBtn.classList.remove("active");
   pttBtn.setAttribute("aria-pressed", "false");
   liveOrbBtn?.classList.remove("active");
@@ -379,6 +400,7 @@ chatForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const message = chatInput.value.trim();
   if (!message) return;
+  triggerHaptic(12);
   chatInput.value = "";
   setVoiceState("Thinking...");
 
@@ -512,6 +534,25 @@ async function bootstrap() {
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/sw.js").catch(() => {});
   }
+
+  // Keep signed-in full-viewport app sized cleanly above mobile software keyboards.
+  if (window.visualViewport) {
+    const syncViewportHeight = () => {
+      if (!signedInView.classList.contains("hidden")) {
+        signedInView.style.height = `${window.visualViewport.height}px`;
+      }
+    };
+    window.visualViewport.addEventListener("resize", syncViewportHeight);
+    window.visualViewport.addEventListener("scroll", syncViewportHeight);
+  }
+
+  // Honest offline/online status feedback.
+  window.addEventListener("offline", () => {
+    showBanner("You are offline. Voice and chat will reconnect gently when back online.");
+  });
+  window.addEventListener("online", () => {
+    hideBanner();
+  });
 
   const res = await fetchWithCalmRetry("/api/me");
   if (!res) return;
