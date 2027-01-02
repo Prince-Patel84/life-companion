@@ -9,6 +9,8 @@ description = "Local-first, voice-first (Gemini Live) private AI Life & Executio
 requires-python = ">=3.11"
 dependencies = [
   "pydantic>=2.0",
+  "google-genai>=3.7.0",
+  "numpy>=1.26",
 ]
 
 [project.optional-dependencies]

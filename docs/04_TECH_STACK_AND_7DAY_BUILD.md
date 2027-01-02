@@ -24,7 +24,7 @@ Goal: Reuse mature existing libraries to stay tiny and shippable in **1 week** o
 | **Document Parsing** | **`pymupdf` (PDF), `python-docx` (Word), `openpyxl`/`csv` (Excel/CSV)** | Extracts text & tables locally from dropped files into `dynamic_tables` + FTS5 search index. |
 | **Alerts & Scheduler** | **Local scheduler (`APScheduler` or lightweight asyncio loop)** | Runs time-based & data-condition alerts locally (quiet hours & limits controlled by voice). |
 | **UI (1-Screen Voice View)** | **Lightweight HTML / CSS / Vanilla JS** on `127.0.0.1` | Voice-first orb/button + drag-and-drop files/photos + **inline `ask_ui_input` cards (voice continues!)** + **collapsible Antigravity-style Tool Activity Trace** (`Updated 3 things · 2s ▾` + `Undo`). |
-| **Evidence KB** | **Static `evidence_kb.json`** (~10–12 vetted cards) | Read-only local lookup via `search_evidence` tool — zero RAG infra needed. |
+| **Evidence KB** | **Curated `kb/jivan_vidya_kb.json` + FTS5** | Jivan Vidya upfront as the default wisdom layer (separate peer-reviewed science `research` KB deferred post-Week 1). Read-only local lookup via `search_evidence`. |
 
 ### The 8-Tool AI Belt (`src/tools/`)
 1. **`memory`** — Create/update/soft-delete across `goals`, `tasks`, `life_logs`, `proofs`, and AI-created `dynamic_tables` (logs every write to `change_log` for undo).
@@ -117,4 +117,58 @@ A successful Week 1 MVP hits **all 5**:
 5. **Privacy Check:** `life.db` is unreadable without the keyring key; full export and wipe work cleanly.
 
 ### Deliberately Cut From Week 1
-No mobile app, no cloud sync/login (beyond optional encrypted folder mirror), no OAuth integrations, no social feed/leaderboards, no webcam tracking, no 2D/3D avatar animations.
+No mobile app, no cloud sync/login (beyond optional encrypted folder mirror), no OAuth integrations, no social feed/leaderboards, no webcam tracking, no 2D/3D avatar animations, no separate peer-reviewed science `research` KB (deferred post-MVP in favor of Jivan Vidya upfront).
+
+---
+
+## 5. Jivan Vidya KB Curation, `life.db` Pairing & Live WebRTC Notes
+- **Extraction:** Pull timestamped Gujarati (`gu`, `asr`) transcripts offline via `youtube-transcript-api` from playlist `PLdhOr7qp9L-s` (11 videos, ~30+ hours). Reuses the existing `search_evidence` tool (`TrustTag`: `"your_data" | "jivan_vidya" | "test_guess"`).
+- **No Blind Fixed-Time Chunks:** Production `kb/jivan_vidya_kb.json` **must be chunked by complete topic/idea boundary** so a teaching never gets sliced mid-thought and changes meaning.
+- **Strict Cleaning Pass Before Indexing:**
+  - Remove non-teaching noise: mic/audio checks, coughing/silence tags (`[ગળું સાફ કરે છે]`), break/logistics announcements, and ASR stutters.
+  - Exclude unproductive derailments (e.g., off-track objections trying to falsify a point without engaging with its meaning).
+  - Preserve **complete Q&A / analogy arcs**, faithful Gujarati wording, bilingual (`gu` + English/Gujlish) keywords for FTS5, and exact `start_sec`–`end_sec` YouTube URLs.
+  - Lightweight **human spot-check** before promoting cleaned cards into `kb/`.
+- **Tool-Scoped `life.db` Pairing:** Live turns combine **encrypted local `life.db` context** (via `memory`, `smart_search`, `run_math` — never raw SQL or full DB dumps) with **cleaned Jivan Vidya cards** (`search_evidence`) so advice connects directly to the user's real patterns. **Mid-turn tool calls are intentionally kept** (small voice latency is accepted to guarantee every reply stays grounded).
+- **Hybrid Semantic Retrieval (Zero Vector DB):** Pure FTS5 struggles with Gujarati dialect and English/Gujlish queries. Compute **local embeddings once offline** for `jivan_vidya_kb.json` (and cached per `life.db` note) using plain **Python + NumPy cosine similarity** (`< 5 ms`), paired with FTS5 as fallback.
+- **Conversation-First Pacing:** Let the natural Gujarati dialogue breathe first — do **not** force a Brick or heavy auto-tagging on every turn. Surface a tiny daily step only when it fits naturally, and write `life.db` updates lightly without interrupting the human flow.
+- **Gemini Live (`gemini-live-1`) SDK & WebRTC Notes (Track B, Verified Live):**
+  - Pin **`google-genai >= 3.7.0`** (replaces raw `urllib` glue; required for native Live Interactions API + `auth_tokens`).
+  - Configure Google STUN (`stun:stun.l.google.com:19302`) and wait for ICE gathering before sending `offer_sdp`.
+  - Decode binary UTF-8 **`ArrayBuffer`** frames on the `'events'` DataChannel with `TextDecoder('utf-8')` before `JSON.parse()` so live transcripts and `function_call` events work.
+  - Listen on both client-created (`ordered: true`) and remote-opened (`pc.ondatachannel`) DataChannels, and wrap REST calls in 3-try retries for transient `WinError 10054` SSL resets.
+  - **Calm Network-Drop Recovery:** Never flash raw red JSON stack traces during a conversation; retry quietly 3× and show one gentle message (*"એક પળ, નેટવર્ક ફરી જોડાઈ રહ્યું છે..."*).
+  - Steer Janakbhai's measured **`1.25×` pace (`~155–165 WPM`)**, rhythm markers, and Socratic turn-taking via `system_instruction` (no numeric speaking-rate slider in `speech_config`).
+
+---
+
+## 6. v1 Cloud Pivot (Option A) — 24/7 Cloudflare + Google Calendar + Mobile PWA
+
+Supersedes the laptop-only SQLCipher/FastAPI runtime for v1 so both co-builders can use it **24/7 free from both phone and laptop**.
+
+| Layer | v1 Choice (Free Tier) | Why |
+|---|---|---|
+| **Runtime & Frontend** | **Cloudflare Workers + Workers Static Assets** (`cf` CLI) | 24/7 free HTTPS, serves API + **Installable Mobile/Desktop PWA** (Android, iOS, laptop from 1 codebase). |
+| **Database** | **Cloudflare D1** (SQLite + FTS5 + `user_id` isolation) | Free tier (5 GB), mirrors our exact `schema.sql` (`goals`, `tasks`, `life_logs`, `proofs`, `dynamic_tables`, `dynamic_rows`, `nishkarsh`, `embeddings`, `alerts`, `settings`, `change_log`). |
+| **File & Photo Storage** | **User's Own Google Drive** (`drive.file` scope + compression) | Zero R2 needed — users own their own files inside one app folder (15 GB free). Photos auto-compress (`WebP`/resized) and docs compress (`gzip`/`zip`) before upload. |
+| **Auth & Calendar** | **Google OAuth 2.0** (`openid email profile` + `calendar.events` + `drive.file`) | One-tap **Google Login** + **full Google Calendar CRUD** (`manage_calendar` 9th tool) + **Drive file storage** (kept in Testing mode for co-builders = free, zero verification wait). |
+| **Voice & Quota Safety** | **Gemini Live (`gemini-live-1`) — Push-to-Talk Default** | Adopted from `@Vishwa7399` (Issue #10): push-to-talk default prevents burning free-tier quota on silence; auto-fallback to **keyboard / Web Speech** on `429`/quota errors; **mocked LLM in tests**. |
+| **Wisdom KB** | **Full 11-Video Curated Jivan Vidya KB** | All 11 Gujarati Shivir videos (`PLdhOr7qp9L-s`) pulled via `youtube-transcript-api`, semantically cleaned & topic-boundary chunked, hybrid cosine + FTS5 search. |
+| **Scheduled Checks** | **Workers Cron Triggers** | Runs deterministic anomaly checks & scheduled alerts 24/7 free. |
+
+### Revised 2-Week v1 Build Plan (Realistic for 2 Builders)
+- **Week 1 (Core Live Product):** Scaffold Worker (`cf init`) + D1 schema (with `user_id`), Google OAuth Login (Calendar + Drive scopes), **Installable PWA** shell, **Push-to-Talk Gemini Live** (`429` fallback + mocked tests), **compressed doc/photo uploads** to user's Google Drive + AI ingestion, core memory & `nishkarsh`, **full 11-video curated Jivan Vidya KB**.
+- **Week 2 (Calendar, Anomalies & Dogfood):** **Full Google Calendar CRUD (`manage_calendar`)**, 3 deterministic anomaly checks via Cron Triggers, **real daily dogfooding on both mobile & laptop** (Prince & Vishwa).
+
+### Complete Issue Execution Sequence (`#1`–`#23`, Parallel & Zero Blocking)
+
+| Step | Track A (`@Vishwa7399`) | Track B (`@Prince-Patel84`) | Status / Notes |
+|---|---|---|---|
+| **Done** | **#1** Shared contracts (closed, PR #16) | **#1** Shared contracts (closed, PR #16) | Base schema & 8-tool contracts locked |
+| **0 (First)** | Review & merge **PR #24**; decide on **PR #17** (**#2**) | Review & merge **PR #24**; decide on **PR #17** (**#2**) | **#2** superseded as primary DB by **#18** (keep PR #17 only as optional local/offline helper) |
+| **1 (Parallel)** | **#18** D1 Schema (`user_id`, `nishkarsh`, `dynamic_rows`, `embeddings`)<br>**#3** Privacy-safe structured logging | **#20** Cloudflare Worker scaffold (`cf`) + Google OAuth Login (`Calendar` + `Drive`)<br>**#9** BYOK Gemini key + thin multimodal client | Independent — start immediately |
+| **2 (Parallel)** | **#19** Full 11-Video Curated Jivan Vidya KB + Embeddings<br>**#4** `memory` tool (core, `dynamic_rows`, `nishkarsh`, Proof Gate, undo) | **#23** Push-to-Talk Gemini Live (`1.25×` Gujarati) + `429` fallback + PWA<br>**#10** Gemini Live voice loop + tool orchestration (mocked LLM tests) | **#10** & **#23** ship together; can mock **#18**/**#19** |
+| **3 (Parallel)** | **#6** `run_math` (totals, rolling baselines, anomaly math)<br>**#5** + **#22** Hybrid `smart_search` & `search_evidence` (Cosine + FTS5) + Workers Cron (**#7** `manage_alert`) | **#12** `ask_ui_input` inline pop-in cards<br>**#13** `manage_settings` (tone, pause mode, `last_thread`, export/wipe)<br>**#14** 1-screen PWA UI + collapsible Activity Trace (clickable Shivir links + Undo) | **#5**/**#7** fold into **#22** Cron & hybrid search |
+| **4 (Parallel)** | Harden anomaly checks & thin-data abstention tests | **#11** + **#21** `ingest_file` (PDF/DOCX/Excel/TXT/Photos, compressed → user's Google Drive `drive.file`) + `manage_calendar` (Google Calendar CRUD) | **#11** folds into **#21**; needs **#20** OAuth |
+| **5 (Together)** | **#15** End-to-end integration, safety tests & real mobile/laptop dogfooding | **#15** End-to-end integration, safety tests & real mobile/laptop dogfooding | Final v1 ship gate |
+| **Deferred** | **#8** Science `evidence_kb.json` | — | Post-MVP (replaced in v1 by **#19** Jivan Vidya KB) |

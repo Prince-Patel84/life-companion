@@ -1,4 +1,4 @@
-"""Pydantic v2 contracts for all 8 tools in the Life Companion AI toolbelt.
+"""Pydantic v2 contracts for all 9 tools in the Life Companion AI toolbelt.
 
 Shared between Track A (@Vishwa7399) and Track B (@Prince-Patel84).
 Change only via shared-contract PR reviewed by both tracks.
@@ -10,7 +10,9 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-TrustTag = Literal["your_data", "research", "test_guess"]
+# Internal provenance metadata only (for DB, logs, and collapsible Activity Trace).
+# NEVER render these tags or bullet lists inside the AI's natural spoken/chat reply.
+TrustTag = Literal["your_data", "jivan_vidya", "test_guess"]
 ProofType = Literal["text", "link", "image", "voice"]
 ToolName = Literal[
     "memory",
@@ -21,6 +23,7 @@ ToolName = Literal[
     "search_evidence",
     "ingest_file",
     "ask_ui_input",
+    "manage_calendar",
 ]
 
 
@@ -145,15 +148,24 @@ class ManageSettingsResponse(BaseModel):
     error: str | None = None
 
 
-# 6. search_evidence (Track A)
+# 6. search_evidence (Track A) — Jivan Vidya curated Shivir KB (science research KB deferred post-MVP)
 class EvidenceCard(BaseModel):
     id: str
     pillar_topic: str
-    plain_summary: str
-    citation: str
-    evidence_strength: Literal["strong", "moderate", "early_practical"]
-    when_to_use: str
-    when_not_to_use: str
+    video_label: str = Field(..., description="e.g. 'D3'")
+    timestamp: str = Field(..., description="Start-end range, e.g. '01:04:45–01:06:10'")
+    source_url: str = Field(..., description="Direct YouTube URL with ?t= timestamp")
+    teaching: str = Field(
+        ..., description="Cleaned, complete topic-boundary explanation in natural Gujarati."
+    )
+    reflection_question: str = Field(
+        ..., description="Gentle question inviting self-verification (svayam mein janch)."
+    )
+    keywords: list[str] = Field(
+        default_factory=list, description="Gujarati + English/Gujlish search terms."
+    )
+    when_to_use: str = ""
+    when_not_to_use: str = ""
 
 
 class SearchEvidenceRequest(BaseModel):
@@ -167,7 +179,7 @@ class SearchEvidenceResponse(BaseModel):
     cards: list[EvidenceCard] = Field(default_factory=list)
     abstained: bool = False
     reason: str | None = None
-    trust_tag: TrustTag = "research"
+    trust_tag: TrustTag = "jivan_vidya"
 
 
 # 7. ingest_file (Track B)
@@ -204,7 +216,30 @@ class AskUiInputResponse(BaseModel):
     request_id: str
     submitted: bool
     skipped: bool = False
-    # Secret values route straight to OS keyring and MUST remain None here.
+    # Secret values route straight to encrypted secret storage (e.g. Workers Secrets / encrypted per-user store) and MUST remain None here.
     value: str | float | int | None = None
     stored_in_keyring: bool = False
     file_path: str | None = None
+
+
+# 9. manage_calendar (Track B — Google Calendar CRUD via calendar.events scope)
+class ManageCalendarRequest(BaseModel):
+    action: Literal["list", "create", "update", "delete"]
+    calendar_id: str = "primary"
+    event_id: str | None = None
+    title: str | None = None
+    description: str | None = None
+    start_iso: str | None = None
+    end_iso: str | None = None
+    time_min: str | None = None
+    time_max: str | None = None
+    max_results: int = Field(default=20, ge=1, le=100)
+
+
+class ManageCalendarResponse(BaseModel):
+    ok: bool
+    event_id: str | None = None
+    event: dict[str, Any] | None = None
+    events: list[dict[str, Any]] = Field(default_factory=list)
+    summary: str
+    error: str | None = None

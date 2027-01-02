@@ -10,7 +10,16 @@
 
 ---
 
-## 1. Curated Behavioral-Science Sources
+> **Week 1 Pivot Note:** **Jivan Vidya** (`kb/jivan_vidya_kb.json`) is the active upfront wisdom layer for Week 1. The separate peer-reviewed science `research` KB (`evidence_kb.json`) described below is **deferred post-MVP** and will be added cleanly later.
+
+## 1. Curated Jivan Vidya Source (Active Week 1 KB)
+
+- **Core Rule:** Wisdom grounding comes from a **carefully cleaned, topic-complete local library** (`kb/jivan_vidya_kb.json`) built offline from the user's Gujarati *Jeevan Vidya Ratri Parichay Shivir* playlist (`PLdhOr7qp9L-s`, 11 videos). No inventing quotes or unverified teachings.
+- **Topic-Boundary Chunking (Never Fixed-Time Slices):** Split by complete teaching/Q&A arc so meaning is never broken mid-thought. Strip mic checks, silence/cough tags, logistics chatter, and unproductive derailments before indexing.
+- **What Each Jivan Vidya Card Stores (`EvidenceCard`):**
+  - `id`, `pillar_topic`, `video_label` (e.g., `D3`), `timestamp` (`01:04:45–01:06:10`), `source_url` (direct YouTube link with `?t=`), `teaching` (cleaned natural Gujarati), `reflection_question` (gentle self-verification prompt), `keywords` (Gujarati + English/Gujlish), `when_to_use`, `when_not_to_use`.
+- **Natural Speech vs. Trace Receipts:** Internal `TrustTag` values (`your_data` | `jivan_vidya` | `test_guess`) live strictly in DB/logs and the **collapsible Activity Trace** (with clickable `source_url` timestamp links). Spoken/chat replies **never** render bullet lists or raw bracket tags — they answer warmly in natural Gujarati like a real human speaker.
+- **Deferred (Post-MVP) — Peer-Reviewed Science Sources:**
 
 - **Core Rule:** Behavioral advice comes only from a **small, hand-picked local library** bundled inside the app (~10–12 cards in a local JSON file for Week 1). No live web scraping, no pirated/copyrighted book dumps, and no letting the AI invent studies or author names.
 - **Why Peer-Reviewed Studies Over Popular Books:** Popular self-help books are copyrighted and sometimes repeat weak or debunked claims. Source cards summarize the **underlying peer-reviewed research** in original plain English, and may optionally note *"popularized in [Book Title]"* alongside the real evidence strength.
@@ -87,7 +96,7 @@ Every behavioral recommendation is treated as a **small 5–7 day personal exper
   - Never diagnose, prescribe, or pretend to be a doctor, therapist, psychologist, lawyer, or financial advisor.
   - Pillar Playbooks enforce this boundary automatically (e.g., Health/Fitness coaches *consistency & habits*, never injuries or medical conditions).
 - **Immediate Escalation for Crisis / Serious Distress:**
-  - If the user mentions **self-harm, suicidal thoughts, severe hopelessness, abuse, or a medical emergency**:
+  - If the user mentions **self-harm, suicidal thoughts, severe hopelessness, abuse, or a medical emergency** — in **English, Gujarati, or Gujlish**:
     1. **Stop** normal coaching, Bricks, streaks, and experiments immediately.
     2. Respond warmly, plainly, and without judgment.
     3. Encourage reaching out to a **trusted person in real life** (friend, family, campus counselor) and **real crisis/medical services** (e.g., local emergency number, `988` in the US/Canada, `14416` Tele-MANAS or `112` in India, or findahelpline.com globally).

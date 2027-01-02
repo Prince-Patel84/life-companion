@@ -8,6 +8,7 @@ from pydantic import TypeAdapter
 
 from src.contracts import (
     AskUiInputRequest,
+    ManageCalendarRequest,
     MemoryRequest,
     RunMathRequest,
     ToolActivityEvent,
@@ -34,10 +35,13 @@ def test_schema_executes_and_has_all_tables() -> None:
             "life_logs",
             "proofs",
             "dynamic_tables",
+            "dynamic_rows",
             "alerts",
             "settings",
             "change_log",
             "search_index",
+            "embeddings",
+            "nishkarsh",
         }
         assert expected.issubset(names)
     finally:
@@ -50,18 +54,23 @@ def test_one_active_mission_per_pillar_invariant() -> None:
     try:
         conn.executescript(sql)
         conn.execute(
-            """INSERT INTO goals (id, pillar, kind, title, status, created_at, updated_at)
-               VALUES ('g1', 'career', 'mission', 'Get Cyber Internship', 'active', '2027-01-01', '2027-01-01')"""
+            """INSERT INTO goals (id, user_id, pillar, kind, title, status, created_at, updated_at)
+               VALUES ('g1', 'google:u1', 'career', 'mission', 'Get Cyber Internship', 'active', '2027-01-01', '2027-01-01')"""
         )
         with pytest.raises(sqlite3.IntegrityError):
             conn.execute(
-                """INSERT INTO goals (id, pillar, kind, title, status, created_at, updated_at)
-                   VALUES ('g2', 'career', 'mission', 'Learn Rust', 'active', '2027-01-01', '2027-01-01')"""
+                """INSERT INTO goals (id, user_id, pillar, kind, title, status, created_at, updated_at)
+                   VALUES ('g2', 'google:u1', 'career', 'mission', 'Learn Rust', 'active', '2027-01-01', '2027-01-01')"""
             )
         # Active habit in the same pillar is allowed.
         conn.execute(
-            """INSERT INTO goals (id, pillar, kind, title, status, created_at, updated_at)
-               VALUES ('g3', 'career', 'habit', 'Daily CTF practice', 'active', '2027-01-01', '2027-01-01')"""
+            """INSERT INTO goals (id, user_id, pillar, kind, title, status, created_at, updated_at)
+               VALUES ('g3', 'google:u1', 'career', 'habit', 'Daily CTF practice', 'active', '2027-01-01', '2027-01-01')"""
+        )
+        # Different user can have their own active mission in the same pillar.
+        conn.execute(
+            """INSERT INTO goals (id, user_id, pillar, kind, title, status, created_at, updated_at)
+               VALUES ('g4', 'google:u2', 'career', 'mission', 'Ship v1', 'active', '2027-01-01', '2027-01-01')"""
         )
     finally:
         conn.close()
@@ -73,11 +82,11 @@ def test_fts5_search_index_round_trip() -> None:
     try:
         conn.executescript(sql)
         conn.execute(
-            """INSERT INTO search_index (source_table, source_id, pillar, logged_at, title, content, tags)
-               VALUES ('dynamic_tables', 'r1', 'health', '2027-01-01', 'Breakfast', '2 parathas and chai', 'food')"""
+            """INSERT INTO search_index (user_id, source_table, source_id, pillar, logged_at, title, content, tags)
+               VALUES ('google:u1', 'dynamic_rows', 'r1', 'health', '2027-01-01', 'Breakfast', '2 parathas and chai', 'food')"""
         )
         hit = conn.execute(
-            "SELECT source_id, title FROM search_index WHERE search_index MATCH 'parathas'"
+            "SELECT source_id, title FROM search_index WHERE user_id = 'google:u1' AND search_index MATCH 'parathas'"
         ).fetchone()
         assert hit == ("r1", "Breakfast")
     finally:
@@ -128,3 +137,6 @@ def test_contracts_round_trip() -> None:
     parsed = adapter.validate_json(evt.model_dump_json())
     assert parsed.type == "tool_activity"
     assert parsed.group.items[0].undo_id == "c1"
+
+    cal_req = ManageCalendarRequest(action="list", calendar_id="primary", max_results=10)
+    assert ManageCalendarRequest.model_validate_json(cal_req.model_dump_json()) == cal_req
