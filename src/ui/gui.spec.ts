@@ -72,7 +72,7 @@ test.describe("Life Companion GUI", () => {
     await expect.poll(() => loggedOut).toBe(true);
   });
 
-  test("network drop triggers calm Gujarati retry banner without raw stack traces", async ({ page }, testInfo) => {
+  test("network drop triggers calm English retry banner without raw stack traces", async ({ page }, testInfo) => {
     let attempts = 0;
     await page.route("**/api/me", (route) => {
       attempts += 1;
@@ -84,7 +84,7 @@ test.describe("Life Companion GUI", () => {
     });
 
     await page.goto("/");
-    await expect(page.locator("#status-banner")).toContainText("એક પળ, નેટવર્ક ફરી જોડાઈ રહ્યું છે...");
+    await expect(page.locator("#status-banner")).toContainText("One moment, reconnecting gently...");
     await page.screenshot({
       path: `test-results/screenshots/retry-banner-${testInfo.project.name}.png`,
       fullPage: true,

@@ -1,4 +1,4 @@
-const CALM_RETRY_MSG = "એક પળ, નેટવર્ક ફરી જોડાઈ રહ્યું છે...";
+const CALM_RETRY_MSG = "One moment, reconnecting gently...";
 
 const banner = document.getElementById("status-banner");
 const signedOutView = document.getElementById("signed-out-view");

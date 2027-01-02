@@ -6,7 +6,6 @@
 
 import type { ApiErrorShape } from "./types.ts";
 
-export const CALM_RETRY_MESSAGE_GU = "એક પળ, નેટવર્ક ફરી જોડાઈ રહ્યું છે...";
 export const CALM_RETRY_MESSAGE_EN = "One moment, reconnecting gently...";
 
 const RETRYABLE_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
