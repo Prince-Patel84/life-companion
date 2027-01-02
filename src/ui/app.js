@@ -22,6 +22,12 @@ const threadEl = document.getElementById("thread");
 const pttBtn = document.getElementById("ptt-btn");
 const voiceStateEl = document.getElementById("voice-state");
 const liveAudio = document.getElementById("live-audio");
+const liveOpenBtn = document.getElementById("live-open-btn");
+const liveOverlay = document.getElementById("live-overlay");
+const liveOverlayState = document.getElementById("live-overlay-state");
+const liveOrbBtn = document.getElementById("live-orb-btn");
+const liveCaption = document.getElementById("live-caption");
+const liveCloseBtn = document.getElementById("live-close-btn");
 
 const replyCard = document.getElementById("reply-card");
 const replyText = document.getElementById("reply-text");
@@ -64,6 +70,7 @@ function hideBanner() {
 
 function setVoiceState(label) {
   voiceStateEl.textContent = label;
+  if (liveOverlayState) liveOverlayState.textContent = label;
 }
 
 function appendUserMessage(text) {
@@ -80,6 +87,7 @@ function showReply(text) {
   emptyState?.classList.add("hidden");
   replyText.textContent = text;
   replyCard.classList.remove("hidden");
+  if (liveCaption && text) liveCaption.textContent = text;
 }
 
 function formatTrustTag(tag) {
@@ -292,10 +300,14 @@ async function handleLiveEvent(evt) {
 async function startHoldToSpeak() {
   pttBtn.classList.add("active");
   pttBtn.setAttribute("aria-pressed", "true");
+  liveOrbBtn?.classList.add("active");
+  liveOrbBtn?.setAttribute("aria-pressed", "true");
   const client = await ensureLiveSession();
   if (!client) {
     pttBtn.classList.remove("active");
     pttBtn.setAttribute("aria-pressed", "false");
+    liveOrbBtn?.classList.remove("active");
+    liveOrbBtn?.setAttribute("aria-pressed", "false");
     return;
   }
   client.setSpeaking(true);
@@ -305,30 +317,45 @@ async function startHoldToSpeak() {
 function stopHoldToSpeak() {
   pttBtn.classList.remove("active");
   pttBtn.setAttribute("aria-pressed", "false");
+  liveOrbBtn?.classList.remove("active");
+  liveOrbBtn?.setAttribute("aria-pressed", "false");
   if (liveClient) {
     liveClient.setSpeaking(false);
     setVoiceState("Ready");
   }
 }
 
-pttBtn.addEventListener("pointerdown", (e) => {
-  e.preventDefault();
-  startHoldToSpeak();
-});
-pttBtn.addEventListener("pointerup", stopHoldToSpeak);
-pttBtn.addEventListener("pointercancel", stopHoldToSpeak);
-pttBtn.addEventListener("pointerleave", stopHoldToSpeak);
-pttBtn.addEventListener("keydown", (e) => {
-  if ((e.key === " " || e.key === "Enter") && !e.repeat) {
+for (const holdTarget of [pttBtn, liveOrbBtn].filter(Boolean)) {
+  holdTarget.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     startHoldToSpeak();
-  }
+  });
+  holdTarget.addEventListener("pointerup", stopHoldToSpeak);
+  holdTarget.addEventListener("pointercancel", stopHoldToSpeak);
+  holdTarget.addEventListener("pointerleave", stopHoldToSpeak);
+  holdTarget.addEventListener("keydown", (e) => {
+    if ((e.key === " " || e.key === "Enter") && !e.repeat) {
+      e.preventDefault();
+      startHoldToSpeak();
+    }
+  });
+  holdTarget.addEventListener("keyup", (e) => {
+    if (e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      stopHoldToSpeak();
+    }
+  });
+}
+
+liveOpenBtn?.addEventListener("click", () => {
+  liveOverlay?.classList.remove("hidden");
+  liveOrbBtn?.focus();
 });
-pttBtn.addEventListener("keyup", (e) => {
-  if (e.key === " " || e.key === "Enter") {
-    e.preventDefault();
-    stopHoldToSpeak();
-  }
+
+liveCloseBtn?.addEventListener("click", () => {
+  stopHoldToSpeak();
+  liveOverlay?.classList.add("hidden");
+  pttBtn?.focus();
 });
 
 traceToggle.addEventListener("click", () => {

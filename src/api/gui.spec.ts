@@ -169,6 +169,42 @@ test.describe("Life Companion GUI", () => {
     });
   });
 
+  test("full-screen Gemini Live-style voice overlay opens, closes, and saves screenshot", async ({ page }, testInfo) => {
+    await page.route("**/api/me", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          user_id: "google:test-123",
+          email: "prince@example.com",
+          name: "Prince Patel",
+          picture: null,
+          d1_ready: true,
+        }),
+      }),
+    );
+    await page.route("**/api/settings/gemini-key", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ configured: true, source: "byok" }),
+      }),
+    );
+
+    await page.goto("/");
+    await page.getByRole("button", { name: "Open Live voice mode" }).click();
+    await expect(page.getByRole("dialog", { name: "Live Voice Mode" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Hold orb to speak" })).toBeVisible();
+
+    await page.screenshot({
+      path: `test-results/screenshots/live-overlay-${testInfo.project.name}.png`,
+      fullPage: true,
+    });
+
+    await page.getByRole("button", { name: "Back to Chat" }).click();
+    await expect(page.locator("#live-overlay")).toBeHidden();
+  });
+
   test("network drop triggers calm English retry banner without raw stack traces", async ({ page }, testInfo) => {
     let attempts = 0;
     await page.route("**/api/me", (route) => {

@@ -494,21 +494,152 @@ body {
   padding: 0.5rem 0;
 }
 
-.composer-text-btn {
+.icon-sm {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.composer-icon-btn {
   flex-shrink: 0;
+  width: 2.2rem;
+  height: 2.2rem;
   border: none;
   background: transparent;
   color: var(--lc-text-muted);
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.composer-icon-btn:hover {
+  background: var(--lc-surface-subtle);
+  color: var(--lc-text);
+}
+
+.composer-live-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid var(--lc-border);
+  background: var(--lc-surface-subtle);
+  color: var(--lc-primary-label);
   font-size: 0.8rem;
   font-weight: 600;
-  padding: 0.45rem 0.6rem;
+  padding: 0.48rem 0.72rem;
   border-radius: 999px;
   cursor: pointer;
 }
 
-.composer-text-btn:hover {
-  background: var(--lc-surface-subtle);
+.composer-live-btn:hover {
+  background: var(--lc-primary-soft);
+  border-color: var(--lc-border-strong);
+}
+
+/* ---------- Full-screen Gemini Live-style voice overlay ---------- */
+.live-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.25rem 1.5rem calc(1.75rem + env(safe-area-inset-bottom, 0px));
+  background: radial-gradient(circle at 50% 42%, var(--lc-bg-accent) 0%, var(--lc-bg) 68%);
+}
+
+.live-overlay-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 48rem;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.live-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.75rem;
+  text-align: center;
+}
+
+.live-orb {
+  position: relative;
+  width: 11.5rem;
+  height: 11.5rem;
+  border-radius: 999px;
+  border: none;
+  background: radial-gradient(circle at 35% 30%, var(--lc-primary-soft) 0%, var(--lc-primary) 72%);
+  box-shadow: 0 24px 60px rgba(234, 88, 12, 0.25);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+  animation: lc-breathe 3.6s ease-in-out infinite;
+  transition: transform 160ms ease, box-shadow 200ms ease;
+}
+
+.live-orb-core {
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 999px;
+  background: var(--lc-surface);
+  opacity: 0.9;
+}
+
+.live-orb.active {
+  animation: none;
+  transform: scale(1.08);
+  box-shadow: 0 0 0 22px var(--lc-primary-soft), 0 28px 65px rgba(234, 88, 12, 0.38);
+}
+
+@keyframes lc-breathe {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 24px 60px rgba(234, 88, 12, 0.22);
+  }
+  50% {
+    transform: scale(1.045);
+    box-shadow: 0 0 0 14px var(--lc-primary-soft), 0 28px 65px rgba(234, 88, 12, 0.3);
+  }
+}
+
+.live-caption {
+  margin: 0;
+  max-width: 30rem;
+  min-height: 2.6rem;
+  font-size: 1.15rem;
+  line-height: 1.55;
   color: var(--lc-text);
+}
+
+.live-overlay-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.live-close-btn {
+  width: auto;
+  max-width: 12rem;
+  min-width: 9.5rem;
+  border-radius: 999px;
+}
+
+@media (max-width: 480px) {
+  .composer-live-btn span {
+    display: none;
+  }
+  .composer-live-btn {
+    padding: 0.5rem;
+  }
 }
 
 .ptt-orb {
@@ -678,6 +809,14 @@ body {
 
 .full {
   width: 100%;
+}
+
+.live-overlay .live-close-btn {
+  width: auto;
+  max-width: 12rem;
+  min-width: 9.5rem;
+  padding: 0.65rem 1.4rem;
+  border-radius: 999px;
 }
 
 .hidden {
