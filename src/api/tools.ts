@@ -59,6 +59,14 @@ export interface DispatcherOptions {
   handlers?: Partial<Record<ToolName, ToolHandler>>;
 }
 
+function safeJsonParse(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
 async function defaultManageSettingsHandler(
   args: Record<string, unknown>,
   ctx: ToolContext,
@@ -103,7 +111,7 @@ async function defaultManageSettingsHandler(
       .prepare("SELECT value_json FROM settings WHERE user_id = ? AND key = ?")
       .bind(ctx.userId, key)
       .first<{ value_json: string }>();
-    const value = row?.value_json ? JSON.parse(row.value_json) : null;
+    const value = row?.value_json ? safeJsonParse(row.value_json) : null;
     return {
       ok: true,
       verb: "Read",
@@ -150,7 +158,8 @@ async function defaultManageSettingsHandler(
     const settings: Record<string, unknown> = {};
     for (const row of res.results ?? []) {
       if (row.key === BYOK_SETTING_KEY) continue;
-      settings[row.key] = JSON.parse(row.value_json);
+      const parsed = safeJsonParse(row.value_json);
+      if (parsed !== null) settings[row.key] = parsed;
     }
     return {
       ok: true,

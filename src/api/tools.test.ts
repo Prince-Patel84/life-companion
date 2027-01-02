@@ -224,4 +224,30 @@ describe("tools.ts — 9-tool dispatch registry & Activity Trace", () => {
     assert.equal(res.results[2].is_error, true);
     assert.equal(res.results[3].is_error, true);
   });
+
+  it("survives corrupted JSON rows in D1 settings without crashing get or list", async () => {
+    const db = makeMockSettingsD1();
+    await db
+      .prepare("INSERT INTO settings (user_id, key, value_json, updated_at) VALUES (?, ?, ?, ?)")
+      .bind("google:u1", "bad_row", "{corrupted", "2027-01-01T00:00:00Z")
+      .run();
+    await db
+      .prepare("INSERT INTO settings (user_id, key, value_json, updated_at) VALUES (?, ?, ?, ?)")
+      .bind("google:u1", "good_row", '"calm"', "2027-01-01T00:00:00Z")
+      .run();
+
+    const dispatch = createToolDispatcher();
+    const res = await dispatch.executeBatch(
+      "t_corrupt",
+      [
+        { call_id: "c1", name: "manage_settings", arguments: { action: "get", key: "bad_row" } },
+        { call_id: "c2", name: "manage_settings", arguments: { action: "list" } },
+      ],
+      { userId: "google:u1", db },
+    );
+    assert.equal(res.results[0].is_error, false);
+    assert.equal((res.results[0].result as Record<string, unknown>).value, null);
+    assert.equal(res.results[1].is_error, false);
+    assert.deepEqual((res.results[1].result as Record<string, unknown>).settings, { good_row: "calm" });
+  });
 });

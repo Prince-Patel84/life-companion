@@ -133,13 +133,15 @@ const TOOL_SCHEMAS: Record<ToolName, { description: string; parameters: Record<s
     },
   },
   ask_ui_input: {
-    description: "Show one tiny inline input card for exact emails, URLs, numbers, files, or secret keys.",
+    description: "Show one tiny inline input card for exact emails, URLs, numbers, choices, files, or secret keys.",
     parameters: {
       type: "object",
       properties: {
         request_id: { type: "string" },
         input_type: { type: "string", enum: ["text", "email", "url", "number", "choice", "file", "secret"] },
         prompt: { type: "string" },
+        placeholder: { type: "string" },
+        choices: { type: "array", items: { type: "string" } },
         is_secret: { type: "boolean" },
       },
       required: ["request_id", "input_type", "prompt"],
@@ -153,8 +155,11 @@ const TOOL_SCHEMAS: Record<ToolName, { description: string; parameters: Record<s
         action: { type: "string", enum: ["list", "create", "update", "delete"] },
         event_id: { type: "string" },
         title: { type: "string" },
+        description: { type: "string" },
         start_iso: { type: "string" },
         end_iso: { type: "string" },
+        time_min: { type: "string" },
+        time_max: { type: "string" },
       },
       required: ["action"],
     },
@@ -265,6 +270,13 @@ export interface LiveSessionResponse {
   quota_fallback: false;
 }
 
+export function buildSystemInstructionWithClock(
+  baseInstruction = JANAKBHAI_GUJARATI_SYSTEM_INSTRUCTION,
+  now = new Date(),
+): string {
+  return `${baseInstruction}\n\nCurrent date/time (UTC): ${now.toISOString()}. Always resolve relative dates ("today", "tomorrow", "Friday") against this real date — never guess past years.`;
+}
+
 export async function createLiveSession(
   apiKey: string,
   options: LiveSessionOptions = {},
@@ -273,7 +285,7 @@ export async function createLiveSession(
   const model = options.model ?? GEMINI_LIVE_MODEL;
   const voice = options.voice ?? "Fola";
   const language = options.language ?? "gu-IN";
-  const systemInstruction = options.system_instruction ?? JANAKBHAI_GUJARATI_SYSTEM_INSTRUCTION;
+  const systemInstruction = options.system_instruction ?? buildSystemInstructionWithClock();
 
   const createRes = await fetchGemini(
     `${GEMINI_API_BASE}/interactions`,
@@ -378,7 +390,7 @@ export async function generateTextFallbackReply(
   retryOpts: CalmRetryOptions = {},
 ): Promise<TextFallbackResult> {
   const model = options.model ?? GEMINI_TEXT_MODEL;
-  const baseInstruction = options.system_instruction ?? JANAKBHAI_GUJARATI_SYSTEM_INSTRUCTION;
+  const baseInstruction = options.system_instruction ?? buildSystemInstructionWithClock();
   const compacted = compactConversationContext(history);
   // Keep static persona prefix first (prompt-cache friendly), pinned summary right beneath it.
   const systemInstruction = compacted.summaryBlock
