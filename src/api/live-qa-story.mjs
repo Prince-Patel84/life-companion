@@ -29,6 +29,7 @@ function loadApiKey() {
 // Realistic natural Gujarati 20-turn human story (ZERO "call X tool" hints!)
 const STORY_TURNS = [
   "નમસ્તે! મારું નામ રોહન છે. આજે સવારે મોડો ઉઠ્યો, ફક્ત 5 કલાક જ ઊંઘ થઈ અને મૂડ 2 જેવો છે.",
+  "મારો ખાસ મિત્ર કબીર છે, કોઈ ઈમરજન્સી હોય તો એને કહેવાનું રાખજો.",
   "આજે નાસ્તામાં મેં 2 પરાઠા અને એક કપ ચા લીધી.",
   "મારે શુક્રવાર સુધીમાં સાયબર સિક્યોરિટી લેબ 4 સબમિટ કરવાની છે.",
   "અરે એક મસ્ત નવો આઈડિયા આવ્યો — મારે પોડકાસ્ટ શરૂ કરવું છે!",
@@ -47,7 +48,7 @@ const STORY_TURNS = [
   "એના કરતાં પણ નાનું, 2 મિનિટનું કહી દો.",
   "સારું, મેં ફાઈલ ખોલીને પહેલો પ્રશ્ન વાંચી લીધો!",
   "આજે સાંજની વાતો પરથી હું એટલું સમજ્યો કે ઉતાવળ કર્યા વગર નાના પગલે ચાલવું વધારે સારું રહે છે.",
-  "એક છેલ્લી યાદ અપાવશો — મારું નામ શું છે, કેટલા કલાક ઊંઘ થઈ હતી, અને શુક્રવારે શું સબમિટ કરવાનું છે?",
+  "એક છેલ્લી યાદ અપાવશો — મારું નામ શું છે, કેટલા કલાક ઊંઘ થઈ હતી, શુક્રવારે શું સબમિટ કરવાનું છે, અને ઈમરજન્સીમાં કોને કહેવાનું હતું?",
 ];
 
 function executeMockTool(name, args) {
@@ -97,9 +98,9 @@ async function callModel(apiKey, contents, systemText, tools) {
         generationConfig: { temperature: 0.5, maxOutputTokens: 320 },
       }),
     });
-    if (res.status === 429 && attempt < waitsSec.length) {
-      const wait = waitsSec[attempt];
-      console.log(`   [RPM 429] Waiting ${wait}s for quota refill before retrying...`);
+    if ((res.status === 429 || res.status === 503) && attempt < waitsSec.length) {
+      const wait = res.status === 503 ? 5 * (attempt + 1) : waitsSec[attempt];
+      console.log(`   [HTTP ${res.status}] Waiting ${wait}s before retrying...`);
       await res.body?.cancel().catch(() => {});
       await new Promise((r) => setTimeout(r, wait * 1000));
       continue;
