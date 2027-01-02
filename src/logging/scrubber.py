@@ -41,13 +41,50 @@ SENSITIVE_KEYS: frozenset[str] = frozenset(
     }
 )
 
+_SENSITIVE_KEY_TOKENS: frozenset[str] = frozenset(
+    {
+        "token",
+        "secret",
+        "password",
+        "passphrase",
+        "authorization",
+        "cookie",
+        "transcript",
+        "email",
+        "apikey",
+    }
+)
+
+_SENSITIVE_KEY_SUBSTRINGS: tuple[str, ...] = (
+    "api_key",
+    "api-key",
+    "db_key",
+    "key_hex",
+    "raw_text",
+    "raw_input",
+    "file_content",
+    "row_json",
+)
+
 _SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"AIza[0-9A-Za-z\-_]{10,}"),
     re.compile(r"sk-[0-9A-Za-z\-_]{10,}"),
     re.compile(r"gh[opsu]_[0-9A-Za-z]{10,}"),
     re.compile(r"Bearer\s+[0-9A-Za-z\-_\.=]+", re.IGNORECASE),
+    re.compile(r"\beyJ[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\b"),
+    re.compile(r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b"),
     re.compile(r"\b[0-9a-fA-F]{64}\b"),
 )
+
+
+def _is_sensitive_key(key_str: str) -> bool:
+    lowered = key_str.lower()
+    if lowered in SENSITIVE_KEYS:
+        return True
+    if any(sub in lowered for sub in _SENSITIVE_KEY_SUBSTRINGS):
+        return True
+    parts = re.split(r"[_\-\s]+", lowered)
+    return any(part in _SENSITIVE_KEY_TOKENS for part in parts)
 
 
 def _scrub_string(text: str) -> str:
@@ -67,7 +104,7 @@ def scrub_value(value: Any) -> Any:
         result: dict[str, Any] = {}
         for k, v in value.items():
             key_str = str(k)
-            if key_str.lower() in SENSITIVE_KEYS:
+            if _is_sensitive_key(key_str):
                 result[key_str] = REDACTED
             else:
                 result[key_str] = scrub_value(v)

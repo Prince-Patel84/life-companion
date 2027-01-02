@@ -8,6 +8,7 @@ import logging
 from logging.handlers import RotatingFileHandler
 import os
 from pathlib import Path
+import re
 import sys
 from typing import Any
 import uuid
@@ -96,8 +97,8 @@ class PrivacySafeLogger:
             ("tokens_in", tokens_in),
             ("tokens_out", tokens_out),
         ):
-            if num is not None and num < 0:
-                raise ValueError(f"{label} must be non-negative.")
+            if num is not None and (isinstance(num, bool) or not isinstance(num, int) or num < 0):
+                raise ValueError(f"{label} must be a non-negative integer.")
 
         entry: dict[str, Any] = {
             "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -153,13 +154,19 @@ class PrivacySafeLogger:
         return errors[:limit]
 
     def clear_logs(self) -> int:
-        """Delete current log file and all rotated backups. Returns deleted count."""
+        """Delete only the active log file and numeric rotated backups (app.jsonl.<n>)."""
         self.close()
+        backup_re = re.compile(rf"^{re.escape(self.log_path.name)}\.\d+$")
         removed = 0
-        for candidate in list(self.log_path.parent.glob(f"{self.log_path.name}*")):
-            if candidate.is_file():
-                candidate.unlink()
-                removed += 1
+        for candidate in list(self.log_path.parent.iterdir()):
+            if not candidate.is_file():
+                continue
+            if candidate.name == self.log_path.name or backup_re.match(candidate.name):
+                try:
+                    candidate.unlink()
+                    removed += 1
+                except OSError:
+                    continue
         self._attach_handler()
         return removed
 
