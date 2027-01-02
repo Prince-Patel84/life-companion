@@ -5,7 +5,7 @@
 ## Sections to Draft & Review
 1. [x] **Whole-Life Pillars, Pillar Playbooks & Idea Vault Routing**
 2. [x] **10-Minute Brick Generator (`Smaller` / `Stuck` Rules)**
-3. [x] **Proof Gate & Shipped Wall Mechanics**
+3. [x] **Optional Proofs & Shipped Wall Mechanics**
 4. [x] **3 Deterministic Anomaly Detectors** (Burnout Drift, Deadline Collision, Avoidance Loop)
 5. [x] **Good-Day / Normal-Day / Bad-Day Adaptation Tone**
 
@@ -56,10 +56,10 @@ Whenever you ask *"What should I do right now?"* (or start a session), the Brick
 
 ---
 
-## 3. Proof Gate & Shipped Wall Mechanics
+## 3. Optional Proofs & Shipped Wall Mechanics
 
-- **No Hollow Checkboxes:**
-  - Tapping "Done" by itself does **not** complete a Brick. To mark a task `done`, the user must drop **1 tiny piece of real proof** (saved to the `proofs` table inside the same DB transaction):
+- **Zero Friction, Honest Shipped Wall:**
+  - Marking a task/Brick `done` **always succeeds immediately** without blocking on proof (agreed on Issue #4 so everyday habits stay effortless). Whenever the user naturally shares **1 tiny piece of proof**, it saves to the `proofs` table inside the same DB transaction:
     - **`text`:** 1-line outcome (e.g., *"Finished 20 push-ups + 10-min walk"* or *"Solved Lab 4 Part A"*).
     - **`link`:** URL / commit / doc link.
     - **`image`:** Quick screenshot or photo path (stored locally, never uploaded).
@@ -67,7 +67,7 @@ Whenever you ask *"What should I do right now?"* (or start a session), the Brick
 - **Actual Time Capture (Zero-Nag):**
   - When submitting proof, optionally log `actual_minutes` (defaults to the timer if used, or 1 quick tap like `10 / 20 / 30m`) — this quietly powers **Reality Calibration**.
 - **Honor System, Zero Spyware:**
-  - No webcam tracking, no keylogging, no creepy screenshots. The Proof Gate exists to **protect your own honesty** with yourself — not to police you.
+  - No webcam tracking, no keylogging, no creepy screenshots. Optional proofs exist to **capture wins for your own Shipped Wall** — never to police you.
 - **The Shipped Wall (Your Private Evidence Bank):**
   - Every completed Brick stacks onto a clean, chronological **Shipped Wall** grouped by **Life Pillar** (*Career*, *Health*, *Communication*).
   - On **bad days**, the companion pulls **real past wins** straight from your Shipped Wall (*"Last Tuesday you felt exhausted too and still shipped 1 English voice note + a 10-min walk."*).

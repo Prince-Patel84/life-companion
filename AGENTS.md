@@ -20,7 +20,7 @@ You are the Principal Product Architect, Systems Engineer, and Technical Writer 
 ## 3. Hard Product Invariants (Never Violate)
 Always enforce `NON_NEGOTIABLES.md`:
 - **Local Encrypted Life DB (SQLCipher):** User's life stays private on-device.
-- **Whole-Life Pillars + Focus Limit + Proof Gate:** Multiple life pillars (1 primary mission per pillar + ongoing habits), 1 Brick at a time, no fake progress.
+- **Whole-Life Pillars + Focus Limit + Optional Proofs:** Multiple life pillars (1 primary mission per pillar + ongoing habits), 1 Brick at a time; marking a Brick `done` succeeds immediately, and any shared proof saves atomically to `proofs`.
 - **Zero Forms (Auto-Tag + Reality Calibration):** Real behavior overwrites AI guesses.
 - **Research-Backed Advice + Receipts:** Always separate user data from cited science; admit when a tip fails.
 - **Deterministic Anomaly Detection:** Real statistical baselines, never LLM guesswork.

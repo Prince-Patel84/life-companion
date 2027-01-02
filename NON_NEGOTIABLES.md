@@ -4,9 +4,9 @@ Any document, design decision, or future code that violates any item below MUST 
 
 1. **Private, Per-User Encrypted Life Database (Cloudflare D1 + User's Own Google Drive + Full Export/Wipe):**
    - Goals, daily logs, mood/energy, task Behavior Profiles, `nishkarsh`, and proofs live privately per Google-authenticated user (`user_id` isolation on Cloudflare D1, encrypted in transit & at rest). Uploaded documents & photos are **compressed and stored directly in each user's own Google Drive** (`drive.file` app-folder scope — no R2 needed). Zero selling of personal life data; **full export and wipe work anytime**.
-2. **Whole-Life Pillars + Daily Focus Limit + Proof Gate (Anti-Fake-Progress):**
+2. **Whole-Life Pillars + Daily Focus Limit + Optional Proofs:**
    - Users can grow across **multiple life pillars** at once (e.g., Career, Health, Communication), combining finite **missions** (1 primary mission per pillar) and ongoing **habits**. Extra distracting ideas route to the **Idea Vault**.
-   - At any moment, the companion serves **1 concrete 10-minute Brick** at a time. Completing a Brick requires tiny real proof (text, link, photo, or voice note) — never hollow checkboxes.
+   - At any moment, the companion serves **1 concrete 10-minute Brick** at a time. Marking a Brick `done` succeeds immediately with **no mandatory proof friction**; whenever the user naturally shares a result, link, photo, or voice note, it saves atomically to `proofs` and stacks onto the **Shipped Wall**.
 3. **Zero Manual Forms (Auto-Tag + Reality Calibration):**
    - The AI silently infers task Behavior Profiles from natural voice/text. Actual behavior (time taken, skips, mood) overwrites initial guesses automatically.
 4. **Grounded Wisdom With Quiet Receipts:**

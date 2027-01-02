@@ -33,8 +33,8 @@
 4. **The "10-Minute Brick" Engine:**
    - No 12-week roadmaps. Serves **1 concrete 10-minute action** you can do *right now*.
    - Say/tap **`"Smaller"`** → cuts to a 2-minute starter. Say/tap **`"Stuck"`** → gives 1 surgical hint (never hijacks your project).
-5. **The "Proof Gate" & Shipped Wall:**
-   - No hollow checkboxes. Completing a Brick requires **tiny real proof** (1 line result, link, screenshot, or quick voice note), stacking onto your private **Shipped Wall** to build a **Finisher** identity.
+5. **Optional Proofs & Shipped Wall:**
+   - Completing a Brick succeeds immediately with **no mandatory form/proof friction** (everyday habits like *"I did exercise"* just log cleanly). Whenever you naturally share a result (1-line note, link, screenshot, or quick voice note), it saves atomically to `proofs` and stacks onto your private **Shipped Wall**.
 
 ---
 
