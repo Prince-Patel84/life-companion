@@ -6,11 +6,11 @@
 > Run automated GUI tests (screenshots): `npm run test:gui`
 
 ## Latest Measured Coverage (`node --experimental-test-coverage`)
-- **Tests:** **20 / 20 passing** (3 suites, ~234 ms)
-- **Overall:** **99.36% lines** · **91.84% branches** · **100.00% functions**
-  - `src/api/index.ts`: **100.00% lines** · **96.43% branches** · **100.00% funcs**
-  - `src/api/auth.ts`: **99.53% lines** · **89.90% branches** · **100.00% funcs** (only unreachable defensive JSON-parse catch at lines `169–170`)
-  - `src/api/retry.ts`: **98.08% lines** · **95.00% branches** · **100.00% funcs** (only unreachable post-loop fallback throw at lines `69–70`)
+- **Tests:** **26 / 26 passing** (3 suites, ~261 ms)
+- **Overall:** **99.62% lines** · **96.96% branches** · **98.04% functions**
+  - `src/api/index.ts`: **100.00% lines** · **96.55% branches** · **100.00% funcs**
+  - `src/api/auth.ts`: **99.54% lines** · **99.12% branches** · **100.00% funcs** (only unreachable defensive JSON-parse catch at lines `175–176`)
+  - `src/api/retry.ts`: **98.06% lines** · **95.00% branches** · **100.00% funcs** (only unreachable post-loop fallback throw at lines `68–69`)
 
 ---
 
@@ -37,14 +37,23 @@
 - [x] Upstream network drops completely → retries **3 times** (4 total attempts), then returns calm `503 network_retry_exhausted` (`worker.test.ts`)
 - [x] Upstream blips once with `503`, then recovers → retries quietly and completes login with `302` (`worker.test.ts`)
 - [x] Email not in `ALLOWED_EMAILS` → blocked `403 account_not_allowed` (`worker.test.ts`)
+- [x] `profile.email_verified === false` → blocked `403 email_not_verified` with zero session/token cookies set (`worker.test.ts`)
+- [x] `profile.email_verified === true` and omitted `email_verified` → allowed; missing `name` defaults to email local-part (`worker.test.ts`)
+- [x] Empty/whitespace/comma-only `ALLOWED_EMAILS` → permits valid verified accounts (`worker.test.ts`)
+- [x] `GOOGLE_REDIRECT_URI` override used in login redirect; HTTP local dev request omits `Secure` cookie flag (`worker.test.ts`)
+- [x] Malformed percent-encoded `lc_oauth_state` cookie (`%E0%A4%A`) → blocked `400 invalid_oauth_state` (never `500`) (`worker.test.ts`)
 - [x] Invited email succeeds → signs `lc_session`, encrypts `lc_gtok` (AES-256-GCM, zero plaintext tokens), clears `lc_oauth_state`, redirects `302` to `/` (`worker.test.ts`)
 
 ### Session Middleware & Protected Routes (`/auth/me`, `/api/me`, `/api/*`)
 - [x] Missing `SESSION_SECRET` → calm `503 auth_not_configured` (`auth.test.ts`)
 - [x] Missing cookie → `401 unauthorized` (`auth.test.ts`, `worker.test.ts`)
 - [x] Tampered signature → `401 session_expired` (`auth.test.ts`, `worker.test.ts`)
-- [x] Expired token (> 7 days) → rejected (`auth.test.ts`)
-- [x] Malformed session payload / corrupted `lc_gtok` cookie / wrong key → safely returns `null` without throwing (`auth.test.ts`)
+- [x] Expired token (> 7 days) and exact expiry boundary (`exp === nowEpochSec`) → rejected `401 session_expired` (`auth.test.ts`)
+- [x] Empty token body/sig (`.sig`, `body.`) and wrong-length signature (`constantTimeEqual` length branch) → rejected `null` (`auth.test.ts`)
+- [x] Malformed session payload / corrupted `lc_gtok` cookie / empty IV / tampered ciphertext / wrong key → safely returns `null` without throwing (`auth.test.ts`)
+- [x] Malformed percent-encoded `lc_session` (`%E0%A4%A`) → `401 unauthorized` (never `500`) (`worker.test.ts`)
+- [x] Malformed unrelated sibling cookie, missing `=`, empty key, and malformed `lc_gtok` (`%ZZ`) alongside valid `lc_session` → skips bad entries and keeps valid session working (`worker.test.ts`)
+- [x] `getGoogleTokens()` fails closed (`null`) when `SESSION_SECRET` is missing, cookie is absent, or cookie value is malformed percent-encoding (`auth.test.ts`)
 - [x] `GET /auth/me` unauthenticated → `401`; authenticated → returns verified `user_id`, granted scope names, `has_refresh_token`, **never returns raw tokens** (`worker.test.ts`)
 - [x] `GET /api/me` valid cookie + healthy D1 → `200` with verified `user_id` and `d1_ready: true` (`worker.test.ts`)
 - [x] `GET /api/me` valid cookie + failing D1 → `200` with `d1_ready: false`, **no stack trace leaked** (`worker.test.ts`)

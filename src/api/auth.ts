@@ -70,7 +70,13 @@ function parseCookies(header: string | null): Record<string, string> {
     if (idx === -1) continue;
     const key = part.slice(0, idx).trim();
     const val = part.slice(idx + 1).trim();
-    if (key) out[key] = decodeURIComponent(val);
+    if (!key) continue;
+    try {
+      out[key] = decodeURIComponent(val);
+    } catch {
+      // Skip malformed percent-encoded cookie values rather than throwing 500.
+      continue;
+    }
   }
   return out;
 }
@@ -362,6 +368,15 @@ export async function handleAuthCallback(request: Request, env: Env): Promise<Re
 
   if (!profile.sub || !profile.email) {
     return calmErrorResponse("oauth_incomplete_profile", "Your Google profile was missing required details.", 502, true);
+  }
+
+  if (profile.email_verified === false) {
+    return calmErrorResponse(
+      "email_not_verified",
+      "Please verify your Google email address before signing in.",
+      403,
+      false,
+    );
   }
 
   if (!isEmailAllowed(profile.email, env)) {
